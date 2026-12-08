@@ -8,3 +8,13 @@ __pycache__/
 **/.env
 .adk/
 **/.adk/
+
+# Terraform
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+.terraform.lock.hcl
+

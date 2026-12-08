@@ -1,0 +1,50 @@
+name: Agent CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "agent/**"
+      - ".github/workflows/ci-agent.yml"
+  push:
+    branches: [main]
+    paths:
+      - "agent/**"
+      - ".github/workflows/ci-agent.yml"
+
+jobs:
+  test-and-build:
+    name: Python Unit Tests & Docker Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "agent/requirements.txt"
+
+      - name: Install agent dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r agent/requirements.txt
+
+      - name: Syntax check (compileall)
+        run: python -m compileall -q agent
+
+      - name: Run unit tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/..
+        run: python -m unittest discover -s agent/tests -v
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: agent
+          file: agent/Dockerfile
+          push: false
+          tags: telehealth-equity-agent:ci

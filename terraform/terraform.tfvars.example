@@ -1,0 +1,27 @@
+project_id            = "your-gcp-project-id"
+region                = "us-central1"
+bq_location           = "US"
+environment           = "dev"
+service_name          = "telehealth-equity-agent"
+artifact_registry_repo = "telehealth-agent"
+
+# BigQuery & BQML
+bq_dataset_id         = "a4i_telehealth"
+manage_bq_dataset     = true
+bqml_model_name       = "checkup_gap_model"
+target_state          = "MS"
+state_fips            = "28"
+
+# Gemini & Google-Managed MCP
+gemini_model          = "gemini-4-neon"
+mcp_server_url        = "https://bigquery.googleapis.com/mcp"
+mcp_toolbox_url       = ""
+
+# Cloud Run Scaling & Access
+min_instances         = 0
+max_instances         = 5
+allow_unauthenticated = false
+
+# GitHub Actions Workload Identity Federation
+enable_github_wif     = true
+github_repository     = "atmikajoy/AgentHack26"
