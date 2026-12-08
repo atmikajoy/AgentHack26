@@ -25,3 +25,24 @@ Thumbs.db
 *.parquet
 !data/*.parquet
 *.csv.gz
+
+# Python
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Credentials and environment
+.env
+**/.env
+.env.*
+!.env.example
+
+# ADK local files
+.adk/
+**/.adk/
+
+# Local development
+.DS_Store
+.vscode/
