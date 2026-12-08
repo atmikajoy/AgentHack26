@@ -79,15 +79,32 @@ export default function CardsView({
 
                 <p className="text-xs text-[#384959]/85 leading-relaxed">{t.plainWhy}</p>
 
-                <div className="pt-2 border-t border-[#eef4fb] flex items-center justify-between text-[11px] text-[#6A89A7]">
+                <div className="pt-2 border-t border-[#eef4fb] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6A89A7]">
                   <span>
                     Top factor:{' '}
                     <strong className="text-[#384959]">{t.drivers[0].label}</strong> (
                     {getDriverShare(t, t.drivers[0]).tag})
                   </span>
-                  <span className="font-medium text-[#384959] shrink-0 ml-2">
-                    Click to inspect & edit →
-                  </span>
+                  <div className="flex items-center gap-2.5 ml-auto" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => onApproveAndReport(t)}
+                      className={`px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition ${
+                        t.approved
+                          ? 'bg-[#BDDDFC]/60 text-[#384959]'
+                          : 'bg-[#384959] text-white hover:bg-[#6A89A7]'
+                      }`}
+                    >
+                      {t.approved ? '✓ Approved · Report' : 'Approve'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFlippedId(t.id)}
+                      className="font-medium text-[#384959] hover:underline cursor-pointer"
+                    >
+                      Inspect & edit →
+                    </button>
+                  </div>
                 </div>
               </article>
 

@@ -23,6 +23,7 @@ export default function MapView({
   const gmapContainerRef = useRef(null);
   const gmapInstanceRef = useRef(null);
   const gmapMarkersRef = useRef([]);
+  const gmapHrsaMarkersRef = useRef([]);
   const chatFeedRef = useRef(null);
 
   // TODO(agent-integration): Live Google Maps JS API activates automatically when
@@ -72,6 +73,8 @@ export default function MapView({
   useEffect(() => {
     if (!googleMapReady || !gmapInstanceRef.current || !window.google?.maps) return;
     gmapMarkersRef.current.forEach((m) => m.setMap(null));
+    gmapHrsaMarkersRef.current.forEach((m) => m.setMap(null));
+
     gmapMarkersRef.current = tracts.map((t) => {
       const st = getStatusInfo(t);
       const marker = new window.google.maps.Marker({
@@ -90,6 +93,26 @@ export default function MapView({
       marker.addListener('click', () => setSelectedId(t.id));
       return marker;
     });
+
+    gmapHrsaMarkersRef.current = tracts
+      .filter((t) => t.hrsaLat && t.hrsaLng)
+      .map((t) => {
+        const marker = new window.google.maps.Marker({
+          position: { lat: t.hrsaLat, lng: t.hrsaLng },
+          map: gmapInstanceRef.current,
+          title: `HRSA Nearby Clinic: ${t.hrsaSiteName || 'FQHC Site'}`,
+          icon: {
+            path: window.google.maps.SymbolPath.CIRCLE,
+            scale: 6.5,
+            fillColor: '#0d9488',
+            fillOpacity: 1,
+            strokeColor: '#FFFFFF',
+            strokeWeight: 2,
+          },
+        });
+        marker.addListener('click', () => setSelectedId(t.id));
+        return marker;
+      });
   }, [googleMapReady, tracts, selectedId]);
 
   useEffect(() => {
@@ -190,38 +213,69 @@ export default function MapView({
             const st = getStatusInfo(t);
             const isSelected = t.id === selectedId;
             return (
-              <g
-                key={t.id}
-                onClick={() => setSelectedId(t.id)}
-                className="pin-hover cursor-pointer"
-                transform={`translate(${t.mapX}, ${t.mapY})`}
-              >
-                <circle
-                  r={isSelected ? 36 : 26}
-                  fill={st.color}
-                  fillOpacity={isSelected ? 0.28 : 0.16}
-                  stroke={st.color}
-                  strokeWidth={isSelected ? 2 : 1.2}
-                  strokeDasharray={t.approved ? 'none' : '4 3'}
-                />
-                <circle r="12" fill={st.color} stroke="#ffffff" strokeWidth="2.5" />
-                <text y="4" textAnchor="middle" fill={st.pinText} fontSize="10.5" fontWeight="bold">
-                  H
-                </text>
-                <rect
-                  x="-50"
-                  y="17"
-                  width="100"
-                  height="19"
-                  rx="4"
-                  fill="#ffffff"
-                  fillOpacity="0.96"
-                  stroke={isSelected ? st.color : '#BDDDFC'}
-                  strokeWidth={isSelected ? 1.5 : 1}
-                />
-                <text y="30" textAnchor="middle" fill="#384959" fontSize="10.5" fontWeight="600">
-                  {t.county}
-                </text>
+              <g key={t.id}>
+                {/* HRSA Nearby Clinic Connector & Distinct Dot */}
+                {t.hrsaX && t.hrsaY && (
+                  <g
+                    onClick={() => setSelectedId(t.id)}
+                    className="pin-hover cursor-pointer"
+                  >
+                    <line
+                      x1={t.mapX}
+                      y1={t.mapY}
+                      x2={t.hrsaX}
+                      y2={t.hrsaY}
+                      stroke="#0d9488"
+                      strokeWidth="1.2"
+                      strokeDasharray="3 3"
+                      opacity="0.7"
+                    />
+                    <circle
+                      cx={t.hrsaX}
+                      cy={t.hrsaY}
+                      r="6"
+                      fill="#0d9488"
+                      stroke="#ffffff"
+                      strokeWidth="2"
+                    >
+                      <title>{`HRSA Clinic: ${t.hrsaSiteName}`}</title>
+                    </circle>
+                  </g>
+                )}
+
+                {/* Hospital / Catchment Pin */}
+                <g
+                  onClick={() => setSelectedId(t.id)}
+                  className="pin-hover cursor-pointer"
+                  transform={`translate(${t.mapX}, ${t.mapY})`}
+                >
+                  <circle
+                    r={isSelected ? 36 : 26}
+                    fill={st.color}
+                    fillOpacity={isSelected ? 0.28 : 0.16}
+                    stroke={st.color}
+                    strokeWidth={isSelected ? 2 : 1.2}
+                    strokeDasharray={t.approved ? 'none' : '4 3'}
+                  />
+                  <circle r="12" fill={st.color} stroke="#ffffff" strokeWidth="2.5" />
+                  <text y="4" textAnchor="middle" fill={st.pinText} fontSize="10.5" fontWeight="bold">
+                    H
+                  </text>
+                  <rect
+                    x="-50"
+                    y="17"
+                    width="100"
+                    height="19"
+                    rx="4"
+                    fill="#ffffff"
+                    fillOpacity="0.96"
+                    stroke={isSelected ? st.color : '#BDDDFC'}
+                    strokeWidth={isSelected ? 1.5 : 1}
+                  />
+                  <text y="30" textAnchor="middle" fill="#384959" fontSize="10.5" fontWeight="600">
+                    {t.county}
+                  </text>
+                </g>
               </g>
             );
           })}
@@ -239,6 +293,9 @@ export default function MapView({
         </span>
         <span className="inline-flex items-center gap-1.5 text-[#384959]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#384959]" /> Approved
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[#384959]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0d9488]" /> HRSA Clinic
         </span>
         <span className="text-[#BDDDFC]">|</span>
         <span className="text-[#384959]">
@@ -365,6 +422,11 @@ export default function MapView({
                     {selectedTract.drivers[0].label} (
                     {getDriverShare(selectedTract, selectedTract.drivers[0]).tag})
                   </div>
+                  {selectedTract.hrsaSiteName && (
+                    <div className="text-[11px] text-[#0d9488] font-medium">
+                      Nearest HRSA Clinic: {selectedTract.hrsaSiteName} ({selectedTract.safetyKm} km)
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2.5 pt-2 border-t border-[#eef4fb]">
