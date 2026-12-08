@@ -47,6 +47,8 @@ class BigQueryRunner:
         model_ref = self.config.table_ref(self.config.bqml_model)
         features_ref = self.config.table_ref("v_tract_training_features")
         spatial_ref = self.config.table_ref("v_tract_spatial_access")
+        hrsa_ref = self.config.table_ref("v_tract_hrsa_enriched")
+        top_k = max(1, min(int(top_k_features), 10))
 
         sql = f"""
         WITH explained AS (
@@ -71,7 +73,7 @@ class BigQueryRunner:
               FROM {features_ref}
               WHERE state_code = @state_code
             ),
-            STRUCT(@top_k AS top_k_features)
+            STRUCT({top_k} AS top_k_features)
           )
         )
         SELECT
@@ -79,16 +81,19 @@ class BigQueryRunner:
           s.nearest_active_clinic_km,
           s.nearest_safety_net_km,
           s.nearest_closure_km,
-          s.closures_within_25km
+          s.closures_within_25km,
+ h.hrsa_site_name,
+ h.nearest_hrsa_site_km
         FROM explained AS e
         LEFT JOIN {spatial_ref} AS s
           USING (census_tract_geoid)
+ LEFT JOIN {hrsa_ref} AS h
+ USING (census_tract_geoid)
         ORDER BY e.predicted_gap_pts DESC
         LIMIT @limit
         """
         params = [
             bigquery.ScalarQueryParameter("state_code", "STRING", state_code.upper()),
-            bigquery.ScalarQueryParameter("top_k", "INT64", top_k_features),
             bigquery.ScalarQueryParameter("limit", "INT64", limit),
         ]
         return self.query(sql, params)
