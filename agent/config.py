@@ -24,7 +24,7 @@ class AgentConfig:
         default_factory=lambda: os.getenv("GCP_PROJECT", os.getenv("GOOGLE_CLOUD_PROJECT", ""))
     )
     gcp_location: str = field(
-        default_factory=lambda: os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1")
+        default_factory=lambda: os.getenv("GOOGLE_CLOUD_LOCATION", "global")
     )
     bq_dataset: str = field(
         default_factory=lambda: os.getenv("BQ_DATASET", "a4i_telehealth")

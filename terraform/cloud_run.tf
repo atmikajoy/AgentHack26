@@ -42,7 +42,7 @@ resource "google_cloud_run_v2_service" "agent" {
       }
       env {
         name  = "GOOGLE_CLOUD_LOCATION"
-        value = var.region
+        value = "global"
       }
       env {
         name  = "GOOGLE_GENAI_USE_VERTEXAI"

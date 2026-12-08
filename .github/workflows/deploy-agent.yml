@@ -133,7 +133,7 @@ jobs:
             --region="${{ env.GCP_REGION }}" \
             --image="${{ steps.build.outputs.image_uri }}" \
             --service-account="${{ env.CLOUD_RUN_SERVICE }}-sa@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
-            --set-env-vars="GCP_PROJECT=${{ vars.GCP_PROJECT_ID }},GOOGLE_CLOUD_PROJECT=${{ vars.GCP_PROJECT_ID }},GOOGLE_CLOUD_LOCATION=${{ env.GCP_REGION }},GOOGLE_GENAI_USE_VERTEXAI=TRUE,BQ_DATASET=a4i_telehealth,BQML_MODEL=checkup_gap_model,TARGET_STATE=${{ inputs.target_state || 'MS' }},STATE_FIPS=${{ inputs.state_fips || '28' }},GEMINI_MODEL=gemini-4-neon"
+            --set-env-vars="GCP_PROJECT=${{ vars.GCP_PROJECT_ID }},GOOGLE_CLOUD_PROJECT=${{ vars.GCP_PROJECT_ID }},GOOGLE_CLOUD_LOCATION=global,GOOGLE_GENAI_USE_VERTEXAI=TRUE,BQ_DATASET=a4i_telehealth,BQML_MODEL=checkup_gap_model,TARGET_STATE=${{ inputs.target_state || 'MS' }},STATE_FIPS=${{ inputs.state_fips || '28' }},GEMINI_MODEL=gemini-4-neon"
           SERVICE_URL=$(gcloud run services describe "${{ env.CLOUD_RUN_SERVICE }}" --project="${{ vars.GCP_PROJECT_ID }}" --region="${{ env.GCP_REGION }}" --format="value(status.url)")
           echo "SERVICE_URL=${SERVICE_URL}" >> "$GITHUB_ENV"
 
