@@ -2,9 +2,10 @@
 // with live data fetched from your ADK backend / BigQuery (`<project>.a4i_telehealth`).
 // See `atmik/AGENT_INTEGRATION_GUIDE.md` for exact table and column mappings.
 export const MODALITIES = {
-  van: { label: 'Dispatch Weekly Mobile Health Van', short: 'Mobile Van', cost: 220000 },
-  kiosk: { label: 'Add Library Telehealth Kiosk', short: 'Library Kiosk', cost: 28000 },
-  tablet: { label: 'Distribute Cellular Tablet Kits', short: 'Tablet Kits', cost: 60000 },
+  van: { label: 'Dispatch Weekly Mobile Health Van', short: 'Mobile Van', cost: 180000 },
+  wireline: { label: 'Fund Wireline Broadband Subsidy', short: 'Wireline Subsidy', cost: 120000 },
+  tablet: { label: 'Distribute Cellular Tablet Kits', short: 'Tablet Kits', cost: 35000 },
+  kiosk: { label: 'Add Library Telehealth Kiosk', short: 'Library Kiosk', cost: 25000 },
 };
 
 export const INITIAL_GRANTS = [

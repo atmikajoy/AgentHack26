@@ -38,7 +38,7 @@ def _create_app() -> FastAPI:
         from google.adk.cli.fast_api import get_fast_api_app
 
         agents_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return get_fast_api_app(agents_dir=agents_dir, web=True)
+        return get_fast_api_app(agents_dir=agents_dir, web=True, allow_origins=os.getenv("ALLOWED_ORIGINS", "https://hero16.web.app,https://hero16.firebaseapp.com,http://localhost:5173,regex:https://.*\\.cloudshell\\.dev").split(","))
     except Exception:
         logger.warning("Falling back to standalone FastAPI without ADK dev-ui", exc_info=True)
         return FastAPI(title="HERO Telehealth Equity Agent API")
