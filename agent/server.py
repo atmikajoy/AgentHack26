@@ -185,7 +185,7 @@ def _to_ui_tract(row: dict[str, Any], extra: dict[str, Any] | None = None) -> di
         "virtualOk": virtual_ok,
         "tier": tier_key,
         "approved": False,
-        "library": f"{county} Public Library / {hrsa_name}",
+        "library": row.get("library_name") or "Not yet verified",
         "plainWhy": str(row.get("rationale") or ""),
         "drivers": drivers,
     }

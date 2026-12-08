@@ -59,6 +59,7 @@ class BigQueryRunner:
         features_ref = self.config.table_ref("v_tract_training_features")
         spatial_ref = self.config.table_ref("v_tract_spatial_access")
         hrsa_ref = self.config.table_ref("v_tract_hrsa_enriched")
+        context_ref = self.config.table_ref("v_lockport_planner_context")
         top_k = max(1, min(int(top_k_features), 10))
 
         sql = f"""
@@ -94,11 +95,28 @@ class BigQueryRunner:
           s.nearest_closure_km,
           s.closures_within_25km,
  h.hrsa_site_name,
- h.nearest_hrsa_site_km
+ h.nearest_hrsa_site_km,
+ pc.library_name,
+ pc.library_address,
+ pc.centroid_to_library_km,
+ pc.state_directory_status,
+ pc.transit_route,
+ pc.transit_evidence,
+ pc.transit_source_url,
+ pc.transit_status,
+ pc.limited_english_pct,
+ pc.disability_pct,
+ pc.usda_food_access_flag,
+ pc.providers_reporting_coverage,
+ pc.reported_coverage,
+ pc.fcc_mobile_status,
+ pc.indoor_video_status
         FROM explained AS e
         LEFT JOIN {spatial_ref} AS s
           USING (census_tract_geoid)
  LEFT JOIN {hrsa_ref} AS h
+ USING (census_tract_geoid)
+ LEFT JOIN {context_ref} AS pc
  USING (census_tract_geoid)
         ORDER BY e.predicted_gap_pts DESC
         LIMIT @limit
