@@ -84,6 +84,7 @@ locals {
     "roles/run.admin",
     "roles/bigquery.jobUser",
     "roles/bigquery.dataViewer",
+    "roles/firebasehosting.admin",
   ])
 }
 
