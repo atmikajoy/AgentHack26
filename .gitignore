@@ -1,0 +1,10 @@
+
+# RuralCare local development
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+.env
+**/.env
+.adk/
+**/.adk/
