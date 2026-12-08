@@ -1,24 +1,28 @@
-// TODO(agent-integration): Replace static MODALITIES/INITIAL_GRANTS/INITIAL_TRACTS
-// with live data fetched from your ADK backend / BigQuery (`<project>.a4i_telehealth`).
-// See `atmik/AGENT_INTEGRATION_GUIDE.md` for exact table and column mappings.
+// TODO(real-data-required): Unit costs below are sample estimates.
+// Back with your FQHC/HRSA grant unit-cost table or config from your backend.
 export const MODALITIES = {
   van: { label: 'Dispatch Weekly Mobile Health Van', short: 'Mobile Van', cost: 220000 },
   kiosk: { label: 'Add Library Telehealth Kiosk', short: 'Library Kiosk', cost: 28000 },
   tablet: { label: 'Distribute Cellular Tablet Kits', short: 'Tablet Kits', cost: 60000 },
 };
 
+// TODO(real-data-required): Replace static grant pool with persisted grant records
+// from Firestore, Cloud SQL, or BigQuery (`GET /api/grants`).
 export const INITIAL_GRANTS = [
   { name: 'NY FQHC Operating Base', amount: 800000 },
 ];
 
-// TODO(agent-integration): Static NY sample tracts for UI prototyping.
-// Replace with BigQuery query joining:
-// - `cdc_tract_health_utilization` (`diabetes_pct`, `checkup_gap_pct_pts`)
-// - `acs_income_and_device_ownership` (`no_vehicle_share`, `no_internet_share`, `tract_geom`)
-// - `fcc_broadband_coverage_by_tract` (`unserved_bsl_share`)
-// - `active_health_facilities_registry` (`ST_DISTANCE` to `is_statutory_safety_net_clinic = TRUE`)
-// - `historical_facility_closures_10yr` (`ST_DISTANCE` to `closure_geom`)
-// - `ML.EXPLAIN_PREDICT` (`predicted_checkup_gap_pct_pts`, `top_feature_attributions`)
+// TODO(real-data-required): ALL fields in `INITIAL_TRACTS` below are static demo data.
+// Back 100% of these fields with live BigQuery queries against `qwiklabs-gcp-00-ccdff7b2d4b4.a4i_telehealth`:
+// - Tract & socio-digital metrics: `v_tract_hrsa_enriched` + `acs_income_and_device_ownership`
+// - Chronic burden (`diabetes_pct` * 100): `cdc_tract_health_utilization`
+// - Closure shock (`nearest_closure_km`, `closures_within_25km`): `v_tract_spatial_access`
+// - Nearest HRSA clinic (`hrsaSiteName`, `hrsaLat`, `hrsaLng`, `safetyKm`): `ny_tract_nearest_hrsa_site`
+// - Nearest public library (`library`): `v_nys_public_libraries` (762 NY libraries)
+// - SVI / Food access (`disability_pct`, `limited_english_pct`, `usda_food_access_flag`): `ny_svi_2022_raw`, `usda_sram_2025_raw`
+// - Shortfall & drivers (`mlScore`, `drivers`): `ML.EXPLAIN_PREDICT` on `ny_model_linear_reg` (or winning BQML model)
+// - `virtualOk` / `tier`: Derived deterministically from `unserved_bsl_share`, `no_internet_share`, `no_vehicle_share`, `nearest_safety_net_km`, `nearest_closure_km`, and `diabetes_pct`
+// See `atmik/AGENT_IMPLEMENTATION.md` for the complete schema & SQL mapping.
 export const INITIAL_TRACTS = [
   {
     id: '36089-4912',
@@ -287,9 +291,9 @@ export function getDriverShare(t, d) {
   };
 }
 
-// TODO(agent-integration): Replace local rule-based Q&A with a live POST call
-// to your deployed ADK agent endpoint (Cloud Run / Agent Runtime) backed by
-// BigQuery MCP + ML.EXPLAIN_PREDICT.
+// TODO(real-data-required): Replace static rule-based Q&A with a live POST call
+// to your deployed Python ADK agent (`POST ${VITE_ADK_API_URL}/api/agent/chat`)
+// backed by BigQuery MCP, `ML.EXPLAIN_PREDICT`, and `v_lockport_planner_context`.
 export function generateContextualAnswer(q, t) {
   const ql = q.toLowerCase();
   const gb = getGapBadge(t);

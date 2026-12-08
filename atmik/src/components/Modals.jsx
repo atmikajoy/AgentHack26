@@ -158,6 +158,9 @@ export function AddGrantModal({ open, onClose, grants, onAddGrant }) {
   );
 }
 
+// TODO(real-data-required): Persist approved plan (`POST /api/tracts/:id/approve`)
+// and populate library/transit/outreach next steps from `v_lockport_planner_context`
+// and `v_nys_public_libraries` rather than static bullet points.
 export function ApprovedReportModal({ tract, grants, tracts, onClose }) {
   const [copied, setCopied] = useState(false);
   if (!tract) return null;

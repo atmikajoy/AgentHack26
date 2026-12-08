@@ -96,6 +96,11 @@ export default function App() {
     }
   }
 
+  // TODO(real-data-required): Replace simulated 4-county lookup and fallback metrics with:
+  // 1. Google Maps Places / Geocoding API (`rawName` -> `lat`, `lng`, `county`)
+  // 2. BigQuery spatial join (`ST_CONTAINS(tract_geom, ST_GEOGPOINT(lng, lat))`)
+  // 3. Real `v_tract_hrsa_enriched`, `v_tract_spatial_access`, `ny_tract_nearest_hrsa_site`,
+  //    `v_nys_public_libraries`, and `ML.EXPLAIN_PREDICT` for the matched tract.
   function handleAddHospital(rawName) {
     const lower = rawName.toLowerCase();
     let county = 'Essex';
@@ -197,7 +202,7 @@ export default function App() {
     ]);
   }
 
-  // TODO(agent-integration): Persist grant pools in Firestore / Cloud SQL / BigQuery
+  // TODO(real-data-required): Persist grant pools in Firestore / Cloud SQL / BigQuery (`POST /api/grants`)
   function handleAddGrant(name, amount) {
     setGrants((prev) => [...prev, { name, amount }]);
     setMessages((prev) => [
