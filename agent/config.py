@@ -36,7 +36,10 @@ class AgentConfig:
         default_factory=lambda: os.getenv("TARGET_STATE", "MS").upper()
     )
     gemini_model: str = field(
-        default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-4-neon")
+        default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    )
+    gemini_reasoning_model: str = field(
+        default_factory=lambda: os.getenv("GEMINI_REASONING_MODEL", "gemini-4-neon")
     )
     mcp_server_url: str = field(
         default_factory=lambda: os.getenv("MCP_SERVER_URL", "")
