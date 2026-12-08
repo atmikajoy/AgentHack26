@@ -12,7 +12,7 @@ from agent.config import AgentConfig, DEFAULT_CONFIG
 
 logger = logging.getLogger(__name__)
 
-_SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
+_SCOPES = ['https://www.googleapis.com/auth/cloud-platform']
 _credentials = None  # cached; refreshed only when the token expires
 
 
