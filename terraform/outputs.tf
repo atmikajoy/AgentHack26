@@ -27,3 +27,14 @@ output "github_deployer_service_account" {
   description = "Deployer service account email for GitHub Actions GCP_DEPLOYER_SA secret/var."
   value       = var.enable_github_wif ? google_service_account.github_deployer[0].email : ""
 }
+
+
+output "firebase_web_app_id" {
+  description = "Firebase Web App ID for VITE_FIREBASE_APP_ID."
+  value       = var.enable_firebase ? google_firebase_web_app.hero[0].app_id : ""
+}
+
+output "firebase_hosting_url" {
+  description = "Default URL of the Firebase Hosting site."
+  value       = var.enable_firebase ? google_firebase_hosting_site.hero[0].default_url : ""
+}

@@ -134,3 +134,22 @@ variable "github_repository" {
   type        = string
   default     = "atmikajoy/AgentHack26"
 }
+
+
+variable "enable_firebase" {
+  description = "Whether Terraform should provision Firebase project, Web App, Hosting site, and Firestore."
+  type        = bool
+  default     = true
+}
+
+variable "firebase_web_app_name" {
+  description = "Display name for the HERO Firebase Web App."
+  type        = string
+  default     = "HERO Web"
+}
+
+variable "firebase_hosting_site_id" {
+  description = "Unique Firebase Hosting site ID (<site-id>.web.app)."
+  type        = string
+  default     = "hero16"
+}
