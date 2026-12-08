@@ -25,6 +25,10 @@ export default function MapView({
   const gmapMarkersRef = useRef([]);
   const chatFeedRef = useRef(null);
 
+  // TODO(agent-integration): Live Google Maps JS API activates automatically when
+  // `VITE_GOOGLE_MAPS_API_KEY` is set in `atmik/.env`.
+  // Also consider wiring Google Maps Routes API on the backend for real drive-time
+  // minutes instead of straight-line `ST_DISTANCE`.
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const selectedTract = tracts.find((t) => t.id === selectedId) || null;
 
@@ -94,6 +98,8 @@ export default function MapView({
     }
   }, [mapChats, selectedId]);
 
+  // TODO(agent-integration): Replace local `generateContextualAnswer` with a live
+  // ADK agent call scoped to `selectedTract.id`.
   function sendHospitalChat(q) {
     if (!selectedTract || !q.trim()) return;
     const reply = generateContextualAnswer(q, selectedTract);

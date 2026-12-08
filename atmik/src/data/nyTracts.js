@@ -1,3 +1,6 @@
+// TODO(agent-integration): Replace static MODALITIES/INITIAL_GRANTS/INITIAL_TRACTS
+// with live data fetched from your ADK backend / BigQuery (`<project>.a4i_telehealth`).
+// See `atmik/AGENT_INTEGRATION_GUIDE.md` for exact table and column mappings.
 export const MODALITIES = {
   van: { label: 'Dispatch Weekly Mobile Health Van', short: 'Mobile Van', cost: 220000 },
   kiosk: { label: 'Add Library Telehealth Kiosk', short: 'Library Kiosk', cost: 28000 },
@@ -8,6 +11,14 @@ export const INITIAL_GRANTS = [
   { name: 'NY FQHC Operating Base', amount: 800000 },
 ];
 
+// TODO(agent-integration): Static NY sample tracts for UI prototyping.
+// Replace with BigQuery query joining:
+// - `cdc_tract_health_utilization` (`diabetes_pct`, `checkup_gap_pct_pts`)
+// - `acs_income_and_device_ownership` (`no_vehicle_share`, `no_internet_share`, `tract_geom`)
+// - `fcc_broadband_coverage_by_tract` (`unserved_bsl_share`)
+// - `active_health_facilities_registry` (`ST_DISTANCE` to `is_statutory_safety_net_clinic = TRUE`)
+// - `historical_facility_closures_10yr` (`ST_DISTANCE` to `closure_geom`)
+// - `ML.EXPLAIN_PREDICT` (`predicted_checkup_gap_pct_pts`, `top_feature_attributions`)
 export const INITIAL_TRACTS = [
   {
     id: '36089-4912',
@@ -246,6 +257,9 @@ export function getDriverShare(t, d) {
   };
 }
 
+// TODO(agent-integration): Replace local rule-based Q&A with a live POST call
+// to your deployed ADK agent endpoint (Cloud Run / Agent Runtime) backed by
+// BigQuery MCP + ML.EXPLAIN_PREDICT.
 export function generateContextualAnswer(q, t) {
   const ql = q.toLowerCase();
   const gb = getGapBadge(t);

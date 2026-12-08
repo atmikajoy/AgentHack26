@@ -66,6 +66,7 @@ export default function App() {
     ]);
   }
 
+  // TODO(agent-integration): Replace simulated Q&A with POST /api/agent/chat (ADK agent)
   function handleSendQuery(q) {
     setMessages((prev) => [...prev, { role: 'user', text: q }]);
     const ql = q.toLowerCase();
@@ -101,6 +102,10 @@ export default function App() {
     }, 120);
   }
 
+  // TODO(agent-integration): Replace simulated lookup with:
+  // 1. Google Maps Places / Geocoding API (`name` -> `lat`, `lng`, `county`)
+  // 2. BigQuery spatial join (`ST_CONTAINS(tract_geom, ST_GEOGPOINT(lng, lat))`)
+  // 3. `ML.EXPLAIN_PREDICT` call for the matched census tract
   function handleAddHospital(rawName) {
     const lower = rawName.toLowerCase();
     let county = 'Essex';
@@ -202,6 +207,7 @@ export default function App() {
     ]);
   }
 
+  // TODO(agent-integration): Persist grant pools in Firestore / Cloud SQL / BigQuery
   function handleAddGrant(name, amount) {
     setGrants((prev) => [...prev, { name, amount }]);
     setMessages((prev) => [
