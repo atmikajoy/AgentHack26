@@ -85,7 +85,23 @@ def classify_tract_intervention(tract: dict[str, Any]) -> dict[str, Any]:
         and no_vehicle_share >= 0.08
     )
 
-    if is_offline_desert:
+    rec_tier = str(tract.get("recommended_tier") or "").strip().lower()
+    if rec_tier == "van":
+        tier = TIERS[1]
+        rationale = (
+            f"Recommended intervention: Mobile Clinic Van for offline desert / high closure impact "
+            f"(nearest_safety_net_km={nearest_safety_net_km:.1f}, closures_within_25km={closures_within_25km})."
+        )
+    elif rec_tier == "wireline":
+        tier = TIERS[2]
+        rationale = f"Recommended intervention: Wireline Broadband Subsidy (unserved_bsl_share={unserved_share:.2f})."
+    elif rec_tier == "tablet":
+        tier = TIERS[3]
+        rationale = f"Recommended intervention: Cellular-Enabled Tablet Kit."
+    elif rec_tier == "kiosk":
+        tier = TIERS[4]
+        rationale = f"Recommended intervention: Telehealth Kiosk for community anchor site."
+    elif is_offline_desert:
         tier = TIERS[1]
         rationale = (
             f"Double-jeopardy offline desert: unserved_bsl_share={unserved_share:.2f}, "

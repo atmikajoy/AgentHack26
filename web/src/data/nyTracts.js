@@ -9,7 +9,7 @@ export const MODALITIES = {
 };
 
 export const INITIAL_GRANTS = [
-  { name: 'NY FQHC Operating Base', amount: 800000 },
+  { name: 'NY FQHC Operating Base', amount: 1800000 },
 ];
 
 // TODO(agent-integration): Static NY sample tracts for UI prototyping.

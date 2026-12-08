@@ -54,83 +54,72 @@ class BigQueryRunner:
         top_k_features: int = 5,
         limit: int = 25,
     ) -> list[dict[str, Any]]:
-        """Run ML.EXPLAIN_PREDICT joined with spatial clinic/closure proximity."""
-        model_ref = self.config.table_ref(self.config.bqml_model)
-        features_ref = self.config.table_ref("v_tract_training_features")
+        """Fetch predicted tracts from ny_hero_waterfall_predictions joined with spatial clinic/closure proximity."""
+        pred_ref = self.config.table_ref("ny_hero_waterfall_predictions")
         spatial_ref = self.config.table_ref("v_tract_spatial_access")
         hrsa_ref = self.config.table_ref("v_tract_hrsa_enriched")
         context_ref = self.config.table_ref("v_lockport_planner_context")
-        top_k = max(1, min(int(top_k_features), 10))
 
         sql = f"""
-        WITH explained AS (
-          SELECT
-            census_tract_geoid,
-            state_code,
-            rural_urban_context,
-            ROUND(checkup_gap_pct_pts, 2) AS actual_gap_pts,
-            ROUND(predicted_checkup_gap_pct_pts, 2) AS predicted_gap_pts,
-            unserved_bsl_share,
-            no_internet_share,
-            cellular_only_share,
-            no_device_share,
-            no_vehicle_share,
-            poverty_rate,
-            uninsured_adults_pct,
-            top_feature_attributions
-          FROM ML.EXPLAIN_PREDICT(
-            MODEL {model_ref},
-            (
-              SELECT *
-              FROM {features_ref}
-              WHERE state_code = @state_code
-            ),
-            STRUCT({top_k} AS top_k_features)
-          )
-        )
         SELECT
-          e.*,
+          p.census_tract_geoid,
+          'NY' AS state_code,
+          p.county_name,
+          p.rural_urban_context,
+          ROUND(p.checkup_gap_pct_pts, 2) AS actual_gap_pts,
+          ROUND(COALESCE(p.waterfall_calibrated_gap_pts, p.stage1_pred_gap_pts), 2) AS predicted_gap_pts,
+          p.unserved_bsl_share,
+          p.no_internet_share,
+          p.cellular_only_share,
+          p.no_device_share,
+          p.no_vehicle_share,
+          p.poverty_rate,
+          p.uninsured_adults_pct,
+          p.top_feature_attributions,
+          p.recommended_tier,
+          p.is_virtual_feasible,
+          p.tract_lat,
+          p.tract_lng,
+          p.diabetes_pct,
+          COALESCE(p.nearest_safety_net_km, s.nearest_safety_net_km) AS nearest_safety_net_km,
           s.nearest_active_clinic_km,
-          s.nearest_safety_net_km,
-          s.nearest_closure_km,
-          s.closures_within_25km,
- h.hrsa_site_name,
- h.nearest_hrsa_site_km,
- pc.library_name,
- pc.library_address,
- pc.centroid_to_library_km,
- pc.state_directory_status,
- pc.transit_route,
- pc.transit_evidence,
- pc.transit_source_url,
- pc.transit_status,
- pc.limited_english_pct,
- pc.disability_pct,
- pc.usda_food_access_flag,
- pc.providers_reporting_coverage,
- pc.reported_coverage,
- pc.fcc_mobile_status,
- pc.indoor_video_status
-        FROM explained AS e
+          COALESCE(p.nearest_closure_km, s.nearest_closure_km) AS nearest_closure_km,
+          COALESCE(p.closures_within_25km, s.closures_within_25km) AS closures_within_25km,
+          COALESCE(p.hrsa_site_name, h.hrsa_site_name) AS hrsa_site_name,
+          COALESCE(p.nearest_hrsa_site_km, h.nearest_hrsa_site_km) AS nearest_hrsa_site_km,
+          pc.library_name,
+          pc.library_address,
+          pc.centroid_to_library_km,
+          pc.state_directory_status,
+          pc.transit_route,
+          pc.transit_evidence,
+          pc.transit_source_url,
+          pc.transit_status,
+          COALESCE(p.limited_english_pct, pc.limited_english_pct) AS limited_english_pct,
+          COALESCE(p.disability_pct, pc.disability_pct) AS disability_pct,
+          COALESCE(p.usda_food_access_flag, pc.usda_food_access_flag) AS usda_food_access_flag,
+          pc.providers_reporting_coverage,
+          pc.reported_coverage,
+          pc.fcc_mobile_status,
+          pc.indoor_video_status
+        FROM {pred_ref} AS p
         LEFT JOIN {spatial_ref} AS s
-          USING (census_tract_geoid)
- LEFT JOIN {hrsa_ref} AS h
- USING (census_tract_geoid)
- LEFT JOIN {context_ref} AS pc
- USING (census_tract_geoid)
-        ORDER BY e.predicted_gap_pts DESC
+          ON p.census_tract_geoid = s.census_tract_geoid
+        LEFT JOIN {hrsa_ref} AS h
+          ON p.census_tract_geoid = h.census_tract_geoid
+        LEFT JOIN {context_ref} AS pc
+          ON p.census_tract_geoid = pc.census_tract_geoid
+        ORDER BY predicted_gap_pts DESC
         LIMIT @limit
         """
         params = [
-            bigquery.ScalarQueryParameter("state_code", "STRING", state_code.upper()),
             bigquery.ScalarQueryParameter("limit", "INT64", limit),
         ]
         return self.query(sql, params)
 
     def evaluate_model(self) -> list[dict[str, Any]]:
         """Fetch ML.EVALUATE metrics to verify honest, non-leaked model fit."""
-        model_ref = self.config.table_ref(self.config.bqml_model)
-        sql = f"SELECT * FROM ML.EVALUATE(MODEL {model_ref})"
+        sql = f"SELECT * FROM ML.EVALUATE(MODEL `{self.config.bq_dataset}.{self.config.bqml_model}`)"
         return self.query(sql)
 
     def fetch_equity_audit(

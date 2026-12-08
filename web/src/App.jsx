@@ -33,7 +33,7 @@ import {
 export default function App() {
   const [view, setView] = useState('cards'); // 'cards' | 'rows' | 'map'
   const [filter, setFilter] = useState('all'); // 'all' | 'physical' | 'virtual' | 'approved'
-  const [tracts, setTracts] = useState(INITIAL_TRACTS);
+  const [tracts, setTracts] = useState([]);
   const [facilities, setFacilities] = useState({ hospitals: [], hrsaSites: [] });
   const [backendStatus, setBackendStatus] = useState({
     loading: true,
@@ -68,7 +68,7 @@ export default function App() {
       if (!active) return;
       setGrants(fsGrants);
 
-      let baseTracts = INITIAL_TRACTS;
+      let baseTracts = [];
       let tractsLive = false;
       let facilitiesLive = false;
       let liveHospitals = [];
@@ -76,7 +76,7 @@ export default function App() {
       let statusError = null;
 
       const [tractsRes, facilitiesRes] = await Promise.allSettled([
-        fetchLiveTracts('NY', 12),
+        fetchLiveTracts('NY', 90),
         fetchLiveFacilities('NY'),
       ]);
 
@@ -84,8 +84,11 @@ export default function App() {
         baseTracts = tractsRes.value;
         tractsLive = true;
       } else if (tractsRes.status === 'rejected') {
-        console.warn('Using initial tracts fallback:', tractsRes.reason);
+        console.warn('Live tracts fetch failed, falling back:', tractsRes.reason);
         statusError = tractsRes.reason?.message || 'Tracts backend unavailable';
+        baseTracts = INITIAL_TRACTS;
+      } else {
+        baseTracts = INITIAL_TRACTS;
       }
 
       if (facilitiesRes.status === 'fulfilled' && facilitiesRes.value) {
@@ -451,7 +454,17 @@ export default function App() {
               </div>
             </div>
 
-            {view === 'cards' ? (
+            {backendStatus.loading && tracts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 bg-white rounded-lg border border-[#BDDDFC] text-[#6A89A7]">
+                <div className="h-8 w-8 rounded-full border-4 border-[#BDDDFC] border-t-[#384959] animate-spin mb-3" />
+                <p className="text-sm font-medium text-[#384959]">
+                  Loading initial tracts from agent backend...
+                </p>
+                <p className="text-xs text-[#6A89A7] mt-1">
+                  Querying live predictions from BigQuery waterfall model
+                </p>
+              </div>
+            ) : view === 'cards' ? (
               <CardsView
                 tracts={filteredTracts}
                 onUpdateTract={updateTract}

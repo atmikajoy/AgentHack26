@@ -4,9 +4,13 @@ export function getBackendBaseUrl() {
   return BASE_URL;
 }
 
-export async function fetchLiveTracts(state = 'NY', limit = 12) {
+export async function fetchLiveTracts(state = 'NY', limit = 90) {
   if (!BASE_URL) return null;
-  const res = await fetch(`${BASE_URL}/api/tracts?state=${encodeURIComponent(state)}&limit=${limit}`);
+  let res = await fetch(`${BASE_URL}/api/tracts?state=${encodeURIComponent(state)}&limit=${limit}`);
+  if (!res.ok && res.status === 422 && limit > 50) {
+    // If backend enforces a lower limit constraint (e.g. 50), fall back gracefully
+    res = await fetch(`${BASE_URL}/api/tracts?state=${encodeURIComponent(state)}&limit=50`);
+  }
   if (!res.ok) {
     throw new Error(`Failed to fetch tracts: ${res.status}`);
   }

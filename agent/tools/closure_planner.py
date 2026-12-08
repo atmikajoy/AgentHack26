@@ -43,12 +43,11 @@ def _json_safe(value: Any) -> Any:
 
 def _predictions(runner: BigQueryRunner, closure_id: str, radius_km: float):
     ref = DEFAULT_CONFIG.table_ref
-    features = ref("v_tract_training_features")
+    pred_ref = ref("ny_hero_waterfall_predictions")
     closures = ref("historical_facility_closures_10yr")
     acs = ref("acs_income_and_device_ownership")
     spatial = ref("v_tract_spatial_access")
     context = ref("v_lockport_planner_context")
-    model = ref(DEFAULT_CONFIG.bqml_model)
     sql = f"""
     WITH scope AS (
       SELECT CAST(a.census_tract_geoid AS STRING) AS tract_id,
@@ -60,20 +59,13 @@ def _predictions(runner: BigQueryRunner, closure_id: str, radius_km: float):
         AND ST_DWITHIN(ST_CENTROID(a.tract_geom), c.closure_geom, @radius_km * 1000)
       GROUP BY 1
     ), scored AS (
-      SELECT CAST(census_tract_geoid AS STRING) AS census_tract_geoid,
-             ROUND(checkup_gap_pct_pts, 2) AS observed_gap_pts,
-             ROUND(predicted_checkup_gap_pct_pts, 2) AS predicted_gap_pts,
-             no_vehicle_share, top_feature_attributions
-      FROM ML.EXPLAIN_PREDICT(
-        MODEL {model},
-        (
-          SELECT f.*
-          FROM {features} AS f
-          JOIN scope AS g ON CAST(f.census_tract_geoid AS STRING) = g.tract_id
-          WHERE f.state_code = 'NY'
-        ),
-        STRUCT(3 AS top_k_features)
-      )
+      SELECT CAST(p.census_tract_geoid AS STRING) AS census_tract_geoid,
+             ROUND(p.checkup_gap_pct_pts, 2) AS observed_gap_pts,
+             ROUND(COALESCE(p.waterfall_calibrated_gap_pts, p.stage1_pred_gap_pts), 2) AS predicted_gap_pts,
+             p.no_vehicle_share, p.top_feature_attributions,
+             p.recommended_tier, p.is_virtual_feasible
+      FROM {pred_ref} AS p
+      JOIN scope AS g ON CAST(p.census_tract_geoid AS STRING) = g.tract_id
     )
     SELECT e.*, ROUND(g.exact_distance_km, 2) AS closure_distance_km,
            s.nearest_safety_net_km AS starter_nearest_safety_net_km,

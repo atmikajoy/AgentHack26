@@ -74,15 +74,16 @@ def _sse_event(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
 
-def _map_tier_to_ui(tier_name: str) -> tuple[str, bool]:
+def _map_tier_to_ui(tier_name: str, is_virtual: bool | None = None) -> tuple[str, bool]:
     """Map backend tier name to UI modality key ('van' | 'kiosk' | 'tablet') and virtualOk."""
-    if tier_name == "MOBILE_CLINIC_VAN":
-        return "van", False
-    if tier_name == "WIRELINE_SUBSIDY":
-        return "wireline", False
-    if tier_name == "CELLULAR_TABLET_KIT":
-        return "tablet", True
-    return "kiosk", True
+    tn = str(tier_name).strip().lower()
+    if "van" in tn:
+        return "van", False if is_virtual is None else bool(is_virtual)
+    if "wireline" in tn:
+        return "wireline", False if is_virtual is None else bool(is_virtual)
+    if "tablet" in tn:
+        return "tablet", True if is_virtual is None else bool(is_virtual)
+    return "kiosk", False if is_virtual is None else bool(is_virtual)
 
 
 def _ny_lat_lng_to_svg(lat: float, lng: float) -> tuple[int, int]:
@@ -101,6 +102,14 @@ def _format_driver_label(feature: str, row: dict[str, Any]) -> str:
         "cellular_only_share": f"Cellular-only homes ({round(float(row.get('cellular_only_share') or 0) * 100)}%)",
         "poverty_rate": f"Poverty rate ({round(float(row.get('poverty_rate') or 0) * 100)}%)",
         "uninsured_adults_pct": f"Uninsured adults ({round(float(row.get('uninsured_adults_pct') or 0) * 100)}%)",
+        "log_hrsa_km": "Distance to HRSA clinic",
+        "log_closure_km": "Distance to closed facility",
+        "closures_within_25km": f"Closures in 25km ({row.get('closures_within_25km', 0)})",
+        "age65_pct": f"Seniors 65+ ({round(float(row.get('age65_pct') or 0) * 100)}%)",
+        "diabetes_pct": f"Diabetes rate ({round(float(row.get('diabetes_pct') or 0) * 100)}%)",
+        "limited_english_pct": f"Limited English ({round(float(row.get('limited_english_pct') or 0) * 100)}%)",
+        "disability_pct": f"Disability ({round(float(row.get('disability_pct') or 0) * 100)}%)",
+        "usda_food_access_flag": "USDA food desert",
     }
     return labels.get(feature, feature.replace("_", " ").title())
 
@@ -143,17 +152,18 @@ def _to_ui_tract(row: dict[str, Any], extra: dict[str, Any] | None = None) -> di
     extra = extra or {}
     geoid = str(row.get("census_tract_geoid", ""))
     county = str(extra.get("county_name") or row.get("county_name") or "New York").replace(" County", "")
-    lat = float(extra.get("lat") or 42.9)
-    lng = float(extra.get("lng") or -75.5)
+    lat = float(extra.get("lat") or row.get("tract_lat") or 42.9)
+    lng = float(extra.get("lng") or row.get("tract_lng") or -75.5)
     map_x, map_y = _ny_lat_lng_to_svg(lat, lng)
 
-    tier_key, virtual_ok = _map_tier_to_ui(str(row.get("intervention_type", "")))
+    tier_source = row.get("recommended_tier") or row.get("intervention_type", "")
+    tier_key, virtual_ok = _map_tier_to_ui(str(tier_source), row.get("is_virtual_feasible"))
     gap_pts = float(row.get("predicted_gap_pts") or 0.0)
     closure_km = round(float(row.get("nearest_closure_km") or 0.0), 1)
     safety_km = round(float(row.get("nearest_safety_net_km") or 0.0), 1)
     no_internet = int(round(float(row.get("no_internet_share") or 0.0) * 100))
     no_vehicle = int(round(float(row.get("no_vehicle_share") or 0.0) * 100))
-    diabetes = int(round(float(extra.get("diabetes_pct") or 0.0) * 100))
+    diabetes = int(round(float(extra.get("diabetes_pct") or row.get("diabetes_pct") or 0.0) * 100))
     pop = int(extra.get("total_population") or 3000)
 
     attrs = row.get("top_feature_attributions") or []
@@ -199,7 +209,7 @@ def health() -> dict[str, str]:
 @app.get("/api/tracts")
 def get_tracts(
     state: str = Query(default=DEFAULT_CONFIG.target_state),
-    limit: int = Query(default=12, ge=1, le=50),
+    limit: int = Query(default=90, ge=1, le=200),
 ) -> dict[str, Any]:
     """Return ML.EXPLAIN_PREDICT prioritized tracts mapped to Atmik's UI schema."""
     result = explain_and_allocate_tracts(state_code=state, limit=limit)

@@ -9,7 +9,7 @@ export const MODALITIES = {
 // TODO(real-data-required): Replace static grant pool with persisted grant records
 // from Firestore, Cloud SQL, or BigQuery (`GET /api/grants`).
 export const INITIAL_GRANTS = [
-  { name: 'NY FQHC Operating Base', amount: 800000 },
+  { name: 'NY FQHC Operating Base', amount: 1800000 },
 ];
 
 // TODO(real-data-required): ALL fields in `INITIAL_TRACTS` below are static demo data.
