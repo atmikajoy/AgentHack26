@@ -1,14 +1,55 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   MODALITIES,
-  getStatusInfo,
   getGapBadge,
   getDriverShare,
   generateContextualAnswer,
 } from '../data/nyTracts';
 
+const GOOGLE_COLORS = {
+  blue: '#4285F4',
+  blueDark: '#1A73E8',
+  red: '#EA4335',
+  redDark: '#B31412',
+  yellow: '#FBBC05',
+  green: '#34A853',
+  ink: '#202124',
+  muted: '#5F6368',
+  border: '#DADCE0',
+};
+
+function getGoogleTractStyle(t) {
+  if (t.approved) {
+    return {
+      color: GOOGLE_COLORS.blueDark,
+      stroke: GOOGLE_COLORS.green,
+      pinText: '#FFFFFF',
+      label: 'Approved',
+      tagCls: 'bg-[#E6F4EA] text-[#137333]',
+    };
+  }
+  if (!t.virtualOk) {
+    return {
+      color: GOOGLE_COLORS.yellow,
+      stroke: '#FFFFFF',
+      pinText: '#202124',
+      label: 'Virtual Fails',
+      tagCls: 'bg-[#FEF7E0] text-[#B06000]',
+    };
+  }
+  return {
+    color: GOOGLE_COLORS.blue,
+    stroke: '#FFFFFF',
+    pinText: '#FFFFFF',
+    label: 'Virtual Feasible',
+    tagCls: 'bg-[#E8F0FE] text-[#1967D2]',
+  };
+}
+
 export default function MapView({
   tracts,
+  facilities = { hospitals: [], hrsaSites: [] },
+  backendStatus,
   grants,
   onUpdateTract,
   onApproveAndReport,
@@ -16,9 +57,16 @@ export default function MapView({
   onOpenAddGrant,
 }) {
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedFacility, setSelectedFacility] = useState(null);
+  const [showTracts, setShowTracts] = useState(true);
+  const [showHospitals, setShowHospitals] = useState(true);
+  const [showHrsa, setShowHrsa] = useState(true);
   const [mapChats, setMapChats] = useState({});
   const [chatInput, setChatInput] = useState('');
   const [googleMapReady, setGoogleMapReady] = useState(false);
+
+  const hospitals = facilities?.hospitals || [];
+  const hrsaSites = facilities?.hrsaSites || [];
 
   const gmapContainerRef = useRef(null);
   const gmapInstanceRef = useRef(null);
@@ -72,25 +120,87 @@ export default function MapView({
   useEffect(() => {
     if (!googleMapReady || !gmapInstanceRef.current || !window.google?.maps) return;
     gmapMarkersRef.current.forEach((m) => m.setMap(null));
-    gmapMarkersRef.current = tracts.map((t) => {
-      const st = getStatusInfo(t);
-      const marker = new window.google.maps.Marker({
-        position: { lat: t.lat, lng: t.lng },
-        map: gmapInstanceRef.current,
-        title: t.hospitalName,
-        icon: {
-          path: window.google.maps.SymbolPath.CIRCLE,
-          scale: selectedId === t.id ? 13 : 10,
-          fillColor: st.color,
-          fillOpacity: 1,
-          strokeColor: '#FFFFFF',
-          strokeWeight: 2.5,
-        },
+    const nextMarkers = [];
+
+    if (showTracts) {
+      tracts.forEach((t) => {
+        const st = getGoogleTractStyle(t);
+        const isSelected = selectedId === t.id;
+        const marker = new window.google.maps.Marker({
+          position: { lat: t.lat, lng: t.lng },
+          map: gmapInstanceRef.current,
+          title: `${t.county} (${st.label})`,
+          zIndex: isSelected ? 30 : 10,
+          icon: {
+            path: window.google.maps.SymbolPath.CIRCLE,
+            scale: isSelected ? 13 : 10,
+            fillColor: st.color,
+            fillOpacity: 0.95,
+            strokeColor: st.stroke,
+            strokeWeight: t.approved ? 3 : 2.5,
+          },
+        });
+        marker.addListener('click', () => {
+          setSelectedFacility(null);
+          setSelectedId(t.id);
+        });
+        nextMarkers.push(marker);
       });
-      marker.addListener('click', () => setSelectedId(t.id));
-      return marker;
-    });
-  }, [googleMapReady, tracts, selectedId]);
+    }
+
+    if (showHospitals) {
+      hospitals.forEach((h) => {
+        const isClosed = h.status === 'closed';
+        const isSelected = selectedFacility?.id === h.id && selectedFacility?.kind === 'hospital';
+        const marker = new window.google.maps.Marker({
+          position: { lat: h.lat, lng: h.lng },
+          map: gmapInstanceRef.current,
+          title: `${h.name} (${isClosed ? 'Closed Hospital' : h.facilityType})`,
+          zIndex: isSelected ? 40 : isClosed ? 25 : 15,
+          icon: {
+            path: 'M -7 -7 H 7 V 7 H -7 Z',
+            scale: isSelected ? 1.35 : isClosed ? 1.2 : 1.0,
+            fillColor: isClosed ? GOOGLE_COLORS.redDark : GOOGLE_COLORS.red,
+            fillOpacity: 0.95,
+            strokeColor: isClosed ? GOOGLE_COLORS.yellow : '#FFFFFF',
+            strokeWeight: isClosed ? 2.5 : 2,
+          },
+        });
+        marker.addListener('click', () => {
+          setSelectedId(null);
+          setSelectedFacility(h);
+        });
+        nextMarkers.push(marker);
+      });
+    }
+
+    if (showHrsa) {
+      hrsaSites.forEach((site) => {
+        const isSelected = selectedFacility?.id === site.id && selectedFacility?.kind === 'hrsa';
+        const marker = new window.google.maps.Marker({
+          position: { lat: site.lat, lng: site.lng },
+          map: gmapInstanceRef.current,
+          title: `${site.name} (HRSA Site)`,
+          zIndex: isSelected ? 40 : 18,
+          icon: {
+            path: 'M 0 -8 L 8 0 L 0 8 L -8 0 Z',
+            scale: isSelected ? 1.35 : 1.05,
+            fillColor: GOOGLE_COLORS.green,
+            fillOpacity: 0.95,
+            strokeColor: '#FFFFFF',
+            strokeWeight: 2,
+          },
+        });
+        marker.addListener('click', () => {
+          setSelectedId(null);
+          setSelectedFacility(site);
+        });
+        nextMarkers.push(marker);
+      });
+    }
+
+    gmapMarkersRef.current = nextMarkers;
+  }, [googleMapReady, tracts, hospitals, hrsaSites, showTracts, showHospitals, showHrsa, selectedId, selectedFacility]);
 
   useEffect(() => {
     if (chatFeedRef.current) {
@@ -186,83 +296,303 @@ export default function MapView({
             NYC
           </text>
 
-          {tracts.map((t) => {
-            const st = getStatusInfo(t);
-            const isSelected = t.id === selectedId;
-            return (
-              <g
-                key={t.id}
-                onClick={() => setSelectedId(t.id)}
-                className="pin-hover cursor-pointer"
-                transform={`translate(${t.mapX}, ${t.mapY})`}
-              >
-                <circle
-                  r={isSelected ? 36 : 26}
-                  fill={st.color}
-                  fillOpacity={isSelected ? 0.28 : 0.16}
-                  stroke={st.color}
-                  strokeWidth={isSelected ? 2 : 1.2}
-                  strokeDasharray={t.approved ? 'none' : '4 3'}
-                />
-                <circle r="12" fill={st.color} stroke="#ffffff" strokeWidth="2.5" />
-                <text y="4" textAnchor="middle" fill={st.pinText} fontSize="10.5" fontWeight="bold">
-                  H
-                </text>
-                <rect
-                  x="-50"
-                  y="17"
-                  width="100"
-                  height="19"
-                  rx="4"
-                  fill="#ffffff"
-                  fillOpacity="0.96"
-                  stroke={isSelected ? st.color : '#BDDDFC'}
-                  strokeWidth={isSelected ? 1.5 : 1}
-                />
-                <text y="30" textAnchor="middle" fill="#384959" fontSize="10.5" fontWeight="600">
-                  {t.county}
-                </text>
-              </g>
-            );
-          })}
+          {showTracts &&
+            tracts.map((t) => {
+              const st = getGoogleTractStyle(t);
+              const isSelected = t.id === selectedId;
+              return (
+                <g
+                  key={t.id}
+                  onClick={() => {
+                    setSelectedFacility(null);
+                    setSelectedId(t.id);
+                  }}
+                  className="pin-hover cursor-pointer"
+                  transform={`translate(${t.mapX}, ${t.mapY})`}
+                >
+                  <circle
+                    r={isSelected ? 34 : 24}
+                    fill={st.color}
+                    fillOpacity={isSelected ? 0.25 : 0.14}
+                    stroke={st.color}
+                    strokeWidth={isSelected ? 2 : 1.2}
+                    strokeDasharray={t.approved ? 'none' : '4 3'}
+                  />
+                  <circle r="11" fill={st.color} stroke={st.stroke} strokeWidth="2.5" />
+                  <text y="3.5" textAnchor="middle" fill={st.pinText} fontSize="10" fontWeight="bold">
+                    T
+                  </text>
+                  <rect
+                    x="-48"
+                    y="15"
+                    width="96"
+                    height="18"
+                    rx="4"
+                    fill="#ffffff"
+                    fillOpacity="0.96"
+                    stroke={isSelected ? st.color : GOOGLE_COLORS.border}
+                    strokeWidth={isSelected ? 1.5 : 1}
+                  />
+                  <text y="27" textAnchor="middle" fill={GOOGLE_COLORS.ink} fontSize="10" fontWeight="600">
+                    {t.county}
+                  </text>
+                </g>
+              );
+            })}
+
+          {showHospitals &&
+            hospitals.map((h) => {
+              const isClosed = h.status === 'closed';
+              const isSelected = selectedFacility?.id === h.id && selectedFacility?.kind === 'hospital';
+              const fill = isClosed ? GOOGLE_COLORS.redDark : GOOGLE_COLORS.red;
+              return (
+                <g
+                  key={`hosp-${h.id}`}
+                  onClick={() => {
+                    setSelectedId(null);
+                    setSelectedFacility(h);
+                  }}
+                  className="pin-hover cursor-pointer"
+                  transform={`translate(${h.mapX}, ${h.mapY})`}
+                >
+                  <rect
+                    x={isSelected ? -11 : -8}
+                    y={isSelected ? -11 : -8}
+                    width={isSelected ? 22 : 16}
+                    height={isSelected ? 22 : 16}
+                    rx="3"
+                    fill={fill}
+                    stroke={isClosed ? GOOGLE_COLORS.yellow : '#ffffff'}
+                    strokeWidth={isClosed ? 2.5 : 2}
+                  />
+                  <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="bold">
+                    {isClosed ? '✕' : 'H'}
+                  </text>
+                </g>
+              );
+            })}
+
+          {showHrsa &&
+            hrsaSites.map((site) => {
+              const isSelected = selectedFacility?.id === site.id && selectedFacility?.kind === 'hrsa';
+              const s = isSelected ? 12 : 9;
+              return (
+                <g
+                  key={`hrsa-${site.id}`}
+                  onClick={() => {
+                    setSelectedId(null);
+                    setSelectedFacility(site);
+                  }}
+                  className="pin-hover cursor-pointer"
+                  transform={`translate(${site.mapX}, ${site.mapY})`}
+                >
+                  <polygon
+                    points={`0,${-s} ${s},0 0,${s} ${-s},0`}
+                    fill={GOOGLE_COLORS.green}
+                    stroke="#ffffff"
+                    strokeWidth="2"
+                  />
+                  <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="bold">
+                    +
+                  </text>
+                </g>
+              );
+            })}
         </svg>
       )}
 
-      {/* Floating Legend & Quick Actions */}
-      <div className="absolute top-14 left-5 z-10 flex flex-wrap items-center gap-2.5 bg-white/95 backdrop-blur px-3.5 py-2 rounded-md border border-[#BDDDFC] shadow-sm text-[11px] font-medium">
-        <span className="text-[#6A89A7]">Hospitals:</span>
-        <span className="inline-flex items-center gap-1.5 text-[#384959]">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#6A89A7]" /> Virtual Fails
+      {/* Floating Legend, Backend Confirmation & Layer Toggles */}
+      <div className="absolute top-14 left-5 z-10 flex flex-wrap items-center gap-2 bg-white/95 backdrop-blur px-3.5 py-2 rounded-lg border border-[#DADCE0] shadow-sm text-[11px] font-medium max-w-[calc(100vw-2.5rem)]">
+        {/* Backend Data Confirmation Pill */}
+        <span
+          title={backendStatus?.backendUrl ? `Backend: ${backendStatus.backendUrl}` : 'No backend URL'}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold ${
+            backendStatus?.loading
+              ? 'bg-[#E8F0FE] text-[#1967D2] border-[#D2E3FC]'
+              : backendStatus?.tractsLive && backendStatus?.facilitiesLive
+              ? 'bg-[#E6F4EA] text-[#137333] border-[#CEEAD6]'
+              : 'bg-[#FEF7E0] text-[#B06000] border-[#FEEFC3]'
+          }`}
+        >
+          <span
+            className="w-2 h-2 rounded-full"
+            style={{
+              backgroundColor: backendStatus?.loading
+                ? GOOGLE_COLORS.blue
+                : backendStatus?.tractsLive && backendStatus?.facilitiesLive
+                ? GOOGLE_COLORS.green
+                : GOOGLE_COLORS.yellow,
+            }}
+          />
+          {backendStatus?.loading
+            ? 'Syncing BigQuery...'
+            : backendStatus?.tractsLive && backendStatus?.facilitiesLive
+            ? `Live BigQuery · ${backendStatus.tractCount} Tracts · ${backendStatus.hospitalCount} Hospitals · ${backendStatus.hrsaCount} HRSA`
+            : backendStatus?.tractsLive
+            ? `Tracts Live (${backendStatus.tractCount}) · Facilities pending`
+            : 'Fallback Data'}
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[#384959]">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#88BDF2]" /> Virtual Feasible
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-[#384959]">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#384959]" /> Approved
-        </span>
-        <span className="text-[#BDDDFC]">|</span>
-        <span className="text-[#384959]">
+
+        <span className="text-[#DADCE0]">|</span>
+
+        {/* Layer Toggles with Google Colors & Distinct Shapes */}
+        <button
+          type="button"
+          onClick={() => setShowTracts((v) => !v)}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border cursor-pointer transition ${
+            showTracts
+              ? 'bg-[#E8F0FE] border-[#4285F4]/40 text-[#202124]'
+              : 'bg-white border-[#DADCE0] text-[#5F6368] opacity-60'
+          }`}
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-[#4285F4]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#FBBC05]" />
+          Tracts ({tracts.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowHospitals((v) => !v)}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border cursor-pointer transition ${
+            showHospitals
+              ? 'bg-[#FCE8E6] border-[#EA4335]/40 text-[#202124]'
+              : 'bg-white border-[#DADCE0] text-[#5F6368] opacity-60'
+          }`}
+        >
+          <span className="w-2.5 h-2.5 rounded-[2px] bg-[#EA4335]" />
+          Hospitals ({hospitals.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowHrsa((v) => !v)}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border cursor-pointer transition ${
+            showHrsa
+              ? 'bg-[#E6F4EA] border-[#34A853]/40 text-[#202124]'
+              : 'bg-white border-[#DADCE0] text-[#5F6368] opacity-60'
+          }`}
+        >
+          <span className="w-2.5 h-2.5 rotate-45 bg-[#34A853]" />
+          HRSA ({hrsaSites.length})
+        </button>
+
+        <span className="text-[#DADCE0]">|</span>
+        <span className="text-[#202124]">
           Grant Pool: ${(totalGrant / 1000).toLocaleString()}K · Left: ${(remaining / 1000).toLocaleString()}K
         </span>
         <button
           type="button"
           onClick={onOpenAddHospital}
-          className="px-2 py-0.5 rounded border border-[#BDDDFC] bg-white hover:bg-[#BDDDFC]/35 text-[#384959] cursor-pointer"
+          className="px-2 py-0.5 rounded border border-[#DADCE0] bg-white hover:bg-[#F1F3F4] text-[#202124] cursor-pointer"
         >
           + Closed Hospital
         </button>
         <button
           type="button"
           onClick={onOpenAddGrant}
-          className="px-2 py-0.5 rounded border border-[#BDDDFC] bg-white hover:bg-[#BDDDFC]/35 text-[#384959] cursor-pointer"
+          className="px-2 py-0.5 rounded border border-[#DADCE0] bg-white hover:bg-[#F1F3F4] text-[#202124] cursor-pointer"
         >
           + Add Grant
         </button>
       </div>
 
+      {/* Floating Hospital / HRSA Detail Card */}
+      {selectedFacility && (
+        <aside className="absolute top-28 right-5 z-20 w-[380px] max-w-[calc(100vw-2.5rem)] bg-white rounded-xl border border-[#DADCE0] shadow-2xl overflow-hidden fade-in">
+          <div className="px-5 py-3.5 border-b border-[#F1F3F4] flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                {selectedFacility.kind === 'hrsa' ? (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#E6F4EA] text-[#137333]">
+                    HRSA Site · {selectedFacility.status}
+                  </span>
+                ) : selectedFacility.status === 'closed' ? (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#FCE8E6] text-[#B31412] border border-[#FBBC05]">
+                    Closed Hospital · {selectedFacility.closureYear}
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#FCE8E6] text-[#C5221F]">
+                    Active Hospital / Clinic
+                  </span>
+                )}
+                {selectedFacility.isSafetyNet && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#E8F0FE] text-[#1967D2]">
+                    Safety-Net
+                  </span>
+                )}
+              </div>
+              <h3 className="text-sm font-semibold text-[#202124] mt-1 leading-snug">
+                {selectedFacility.name}
+              </h3>
+              <p className="text-[11px] text-[#5F6368] mt-0.5">
+                {selectedFacility.kind === 'hrsa'
+                  ? selectedFacility.organization || selectedFacility.siteType
+                  : selectedFacility.facilityType}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedFacility(null)}
+              className="p-1 rounded-md text-[#5F6368] hover:text-[#202124] hover:bg-[#F1F3F4] text-sm cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="p-5 space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-[#5F6368]">Location</div>
+                <div className="font-medium text-[#202124] mt-0.5">
+                  {[selectedFacility.city, selectedFacility.county].filter(Boolean).join(', ') || 'New York'}
+                </div>
+                {selectedFacility.address && (
+                  <div className="text-[11px] text-[#5F6368]">{selectedFacility.address}</div>
+                )}
+              </div>
+
+              {selectedFacility.kind === 'hrsa' ? (
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-[#5F6368]">Weekly Hours</div>
+                  <div className="font-mono font-semibold text-[#202124] mt-0.5">
+                    {selectedFacility.weeklyHours != null ? `${selectedFacility.weeklyHours} hrs/wk` : 'N/A'}
+                  </div>
+                  <div className="text-[11px] text-[#5F6368]">{selectedFacility.locationSetting}</div>
+                </div>
+              ) : selectedFacility.status === 'closed' ? (
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-[#5F6368]">Closure Status</div>
+                  <div className="font-medium text-[#B31412] mt-0.5">
+                    {selectedFacility.closureReason || 'Closed'}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-[#5F6368]">HPSA Score</div>
+                  <div className="font-mono font-semibold text-[#202124] mt-0.5">
+                    {selectedFacility.hpsaScore != null ? selectedFacility.hpsaScore : 'N/A'}
+                  </div>
+                  <div className="text-[11px] text-[#5F6368]">Primary Care Shortage</div>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-[#F1F3F4] flex items-center justify-between text-[11px] text-[#5F6368]">
+              <span>ID: {selectedFacility.id}</span>
+              <span className="font-mono">
+                {selectedFacility.lat?.toFixed(4)}, {selectedFacility.lng?.toFixed(4)}
+              </span>
+            </div>
+            <div className="text-[10.5px] text-[#5F6368] bg-[#F8F9FA] px-2.5 py-1.5 rounded border border-[#DADCE0]">
+              Source: {selectedFacility.provenance}
+            </div>
+          </div>
+        </aside>
+      )}
+
       {/* Floating 2-Column Hospital Workspace Overlay */}
       {selectedTract && (() => {
-        const st = getStatusInfo(selectedTract);
+        const st = getGoogleTractStyle(selectedTract);
         const gb = getGapBadge(selectedTract);
         const options = [
           {

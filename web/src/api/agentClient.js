@@ -1,5 +1,9 @@
 const BASE_URL = (import.meta.env.VITE_ADK_API_URL || '').replace(/\/+$/, '');
 
+export function getBackendBaseUrl() {
+  return BASE_URL;
+}
+
 export async function fetchLiveTracts(state = 'NY', limit = 12) {
   if (!BASE_URL) return null;
   const res = await fetch(`${BASE_URL}/api/tracts?state=${encodeURIComponent(state)}&limit=${limit}`);
@@ -8,6 +12,21 @@ export async function fetchLiveTracts(state = 'NY', limit = 12) {
   }
   const data = await res.json();
   return data.tracts || [];
+}
+
+export async function fetchLiveFacilities(state = 'NY') {
+  if (!BASE_URL) return null;
+  const res = await fetch(`${BASE_URL}/api/facilities?state=${encodeURIComponent(state)}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch facilities: ${res.status}`);
+  }
+  const data = await res.json();
+  return {
+    hospitals: data.hospitals || [],
+    hrsaSites: data.hrsa_sites || [],
+    counts: data.counts || {},
+    source: data.source || 'bigquery',
+  };
 }
 
 export async function lookupHospitalTract(query, state = 'NY') {

@@ -216,6 +216,175 @@ def get_tracts(
     }
 
 
+@app.get("/api/facilities")
+def get_facilities(
+    state: str = Query(default=DEFAULT_CONFIG.target_state),
+) -> dict[str, Any]:
+    """Return real Hospitals (active + closed) and HRSA sites from BigQuery for the map."""
+    from google.cloud import bigquery
+
+    state_code = state.upper().strip()
+    runner = BigQueryRunner(DEFAULT_CONFIG)
+    params = [bigquery.ScalarQueryParameter("state_code", "STRING", state_code)]
+
+    active_ref = DEFAULT_CONFIG.table_ref("active_health_facilities_registry")
+    closures_ref = DEFAULT_CONFIG.table_ref("historical_facility_closures_10yr")
+    hrsa_ref = DEFAULT_CONFIG.table_ref("ny_tract_nearest_hrsa_site")
+
+    active_sql = f"""
+    SELECT
+      facility_npi,
+      facility_name,
+      facility_type,
+      county_name,
+      city,
+      zip_code,
+      hpsa_primary_care_score,
+      is_statutory_safety_net_clinic,
+      latitude,
+      longitude,
+      data_provenance
+    FROM {active_ref}
+    WHERE state_code = @state_code
+      AND latitude IS NOT NULL
+      AND longitude IS NOT NULL
+    ORDER BY county_name, facility_name
+    """
+
+    closures_sql = f"""
+    SELECT
+      closure_event_id,
+      facility_name,
+      prior_facility_type,
+      closure_year,
+      closure_reason_or_status,
+      county_name,
+      city,
+      latitude,
+      longitude,
+      data_provenance
+    FROM {closures_ref}
+    WHERE state_code = @state_code
+      AND latitude IS NOT NULL
+      AND longitude IS NOT NULL
+    ORDER BY closure_year DESC, facility_name
+    """
+
+    try:
+        active_rows = runner.query(active_sql, params)
+        closure_rows = runner.query(closures_sql, params)
+    except Exception as exc:
+        logger.exception("BigQuery facilities query failed")
+        raise HTTPException(status_code=503, detail=f"BigQuery unavailable: {exc}") from exc
+
+    hospitals: list[dict[str, Any]] = []
+    for r in active_rows:
+        lat = float(r["latitude"])
+        lng = float(r["longitude"])
+        map_x, map_y = _ny_lat_lng_to_svg(lat, lng)
+        hospitals.append({
+            "id": str(r.get("facility_npi") or ""),
+            "kind": "hospital",
+            "status": "active",
+            "name": str(r.get("facility_name") or "Health Facility"),
+            "facilityType": str(r.get("facility_type") or "Hospital"),
+            "county": str(r.get("county_name") or ""),
+            "city": str(r.get("city") or ""),
+            "zipCode": str(r.get("zip_code") or ""),
+            "hpsaScore": int(r["hpsa_primary_care_score"]) if r.get("hpsa_primary_care_score") is not None else None,
+            "isSafetyNet": bool(r.get("is_statutory_safety_net_clinic")),
+            "lat": lat,
+            "lng": lng,
+            "mapX": map_x,
+            "mapY": map_y,
+            "provenance": str(r.get("data_provenance") or "CMS NPPES / HRSA"),
+        })
+
+    for r in closure_rows:
+        lat = float(r["latitude"])
+        lng = float(r["longitude"])
+        map_x, map_y = _ny_lat_lng_to_svg(lat, lng)
+        hospitals.append({
+            "id": str(r.get("closure_event_id") or ""),
+            "kind": "hospital",
+            "status": "closed",
+            "name": str(r.get("facility_name") or "Closed Hospital"),
+            "facilityType": str(r.get("prior_facility_type") or "Hospital"),
+            "closureYear": int(r["closure_year"]) if r.get("closure_year") is not None else None,
+            "closureReason": str(r.get("closure_reason_or_status") or "Closed"),
+            "county": str(r.get("county_name") or ""),
+            "city": str(r.get("city") or ""),
+            "lat": lat,
+            "lng": lng,
+            "mapX": map_x,
+            "mapY": map_y,
+            "provenance": str(r.get("data_provenance") or "UNC Sheps / CMS NPPES"),
+        })
+
+    hrsa_sites: list[dict[str, Any]] = []
+    if state_code == "NY":
+        hrsa_sql = f"""
+        SELECT
+          hrsa_site_id,
+          ANY_VALUE(hrsa_site_name) AS hrsa_site_name,
+          ANY_VALUE(hrsa_organization) AS hrsa_organization,
+          ANY_VALUE(site_address) AS site_address,
+          ANY_VALUE(site_city) AS site_city,
+          ANY_VALUE(site_state) AS site_state,
+          ANY_VALUE(site_status) AS site_status,
+          ANY_VALUE(location_type) AS location_type,
+          ANY_VALUE(location_setting) AS location_setting,
+          ANY_VALUE(site_type) AS site_type,
+          ANY_VALUE(weekly_hours_reported) AS weekly_hours_reported,
+          ANY_VALUE(latitude) AS latitude,
+          ANY_VALUE(longitude) AS longitude
+        FROM {hrsa_ref}
+        WHERE latitude IS NOT NULL
+          AND longitude IS NOT NULL
+        GROUP BY hrsa_site_id
+        ORDER BY hrsa_site_name
+        """
+        try:
+            hrsa_rows = runner.query(hrsa_sql)
+            for r in hrsa_rows:
+                lat = float(r["latitude"])
+                lng = float(r["longitude"])
+                map_x, map_y = _ny_lat_lng_to_svg(lat, lng)
+                hrsa_sites.append({
+                    "id": str(r.get("hrsa_site_id") or ""),
+                    "kind": "hrsa",
+                    "name": str(r.get("hrsa_site_name") or "HRSA Site"),
+                    "organization": str(r.get("hrsa_organization") or ""),
+                    "address": str(r.get("site_address") or ""),
+                    "city": str(r.get("site_city") or ""),
+                    "state": str(r.get("site_state") or state_code),
+                    "status": str(r.get("site_status") or "Active"),
+                    "locationType": str(r.get("location_type") or ""),
+                    "locationSetting": str(r.get("location_setting") or ""),
+                    "siteType": str(r.get("site_type") or "HRSA Health Center"),
+                    "weeklyHours": float(r["weekly_hours_reported"]) if r.get("weekly_hours_reported") is not None else None,
+                    "lat": lat,
+                    "lng": lng,
+                    "mapX": map_x,
+                    "mapY": map_y,
+                    "provenance": "HRSA Data Warehouse (ny_tract_nearest_hrsa_site)",
+                })
+        except Exception:
+            logger.warning("Optional HRSA sites query failed", exc_info=True)
+
+    return {
+        "state": state_code,
+        "source": "bigquery",
+        "hospitals": hospitals,
+        "hrsa_sites": hrsa_sites,
+        "counts": {
+            "hospitals_active": len(active_rows),
+            "hospitals_closed": len(closure_rows),
+            "hrsa_sites": len(hrsa_sites),
+        },
+    }
+
+
 @app.post("/api/hospitals/lookup")
 def lookup_hospital(req: HospitalLookupRequest) -> dict[str, Any]:
     """Find a matching tract for a closed hospital or county name."""

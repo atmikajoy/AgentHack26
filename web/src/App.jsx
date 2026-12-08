@@ -14,6 +14,8 @@ import {
 } from './firebase';
 import {
   fetchLiveTracts,
+  fetchLiveFacilities,
+  getBackendBaseUrl,
   lookupHospitalTract,
   streamAgentChat,
 } from './api/agentClient';
@@ -32,6 +34,17 @@ export default function App() {
   const [view, setView] = useState('cards'); // 'cards' | 'rows' | 'map'
   const [filter, setFilter] = useState('all'); // 'all' | 'physical' | 'virtual' | 'approved'
   const [tracts, setTracts] = useState(INITIAL_TRACTS);
+  const [facilities, setFacilities] = useState({ hospitals: [], hrsaSites: [] });
+  const [backendStatus, setBackendStatus] = useState({
+    loading: true,
+    tractsLive: false,
+    facilitiesLive: false,
+    tractCount: 0,
+    hospitalCount: 0,
+    hrsaCount: 0,
+    backendUrl: getBackendBaseUrl(),
+    error: null,
+  });
   const [grants, setGrants] = useState(INITIAL_GRANTS);
   const [messages, setMessages] = useState([
     {
@@ -56,15 +69,47 @@ export default function App() {
       setGrants(fsGrants);
 
       let baseTracts = INITIAL_TRACTS;
-      try {
-        const live = await fetchLiveTracts('NY', 12);
-        if (live && live.length > 0) {
-          baseTracts = live;
-        }
-      } catch (err) {
-        console.warn('Using initial tracts fallback:', err);
+      let tractsLive = false;
+      let facilitiesLive = false;
+      let liveHospitals = [];
+      let liveHrsa = [];
+      let statusError = null;
+
+      const [tractsRes, facilitiesRes] = await Promise.allSettled([
+        fetchLiveTracts('NY', 12),
+        fetchLiveFacilities('NY'),
+      ]);
+
+      if (tractsRes.status === 'fulfilled' && tractsRes.value && tractsRes.value.length > 0) {
+        baseTracts = tractsRes.value;
+        tractsLive = true;
+      } else if (tractsRes.status === 'rejected') {
+        console.warn('Using initial tracts fallback:', tractsRes.reason);
+        statusError = tractsRes.reason?.message || 'Tracts backend unavailable';
       }
+
+      if (facilitiesRes.status === 'fulfilled' && facilitiesRes.value) {
+        liveHospitals = facilitiesRes.value.hospitals || [];
+        liveHrsa = facilitiesRes.value.hrsaSites || [];
+        facilitiesLive = true;
+      } else if (facilitiesRes.status === 'rejected') {
+        console.warn('Live facilities fetch failed:', facilitiesRes.reason);
+        statusError = statusError || facilitiesRes.reason?.message || 'Facilities endpoint unavailable';
+      }
+
       if (!active) return;
+
+      setFacilities({ hospitals: liveHospitals, hrsaSites: liveHrsa });
+      setBackendStatus({
+        loading: false,
+        tractsLive,
+        facilitiesLive,
+        tractCount: tractsLive ? baseTracts.length : 0,
+        hospitalCount: liveHospitals.length,
+        hrsaCount: liveHrsa.length,
+        backendUrl: getBackendBaseUrl(),
+        error: statusError,
+      });
 
       const { overrides, customTracts } = fsTractState;
       const merged = baseTracts.map((t) =>
@@ -441,6 +486,8 @@ export default function App() {
       ) : (
         <MapView
           tracts={tracts}
+          facilities={facilities}
+          backendStatus={backendStatus}
           grants={grants}
           onUpdateTract={updateTract}
           onApproveAndReport={approveAndReport}
