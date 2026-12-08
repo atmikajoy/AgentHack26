@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent.bigquery_client import BigQueryRunner
-from agent.config import DEFAULT_CONFIG
-from agent.tools.tier_classifier import apply_budget_and_caps, classify_tract_intervention
+from AgentHack26.agent.bigquery_client import BigQueryRunner
+from AgentHack26.agent.config import DEFAULT_CONFIG
+from AgentHack26.agent.tools.tier_classifier import apply_budget_and_caps, classify_tract_intervention
 
 
 def explain_and_allocate_tracts(

@@ -6,7 +6,7 @@ from typing import Any
 
 from google.cloud import bigquery
 
-from agent.config import AgentConfig, DEFAULT_CONFIG
+from AgentHack26.agent.config import AgentConfig, DEFAULT_CONFIG
 
 
 class BigQueryRunner:

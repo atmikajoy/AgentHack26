@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from agent.config import AgentConfig, DEFAULT_CONFIG
+from AgentHack26.agent.config import AgentConfig, DEFAULT_CONFIG
 
 logger = logging.getLogger(__name__)
 

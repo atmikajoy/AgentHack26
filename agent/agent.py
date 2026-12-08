@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from agent.config import DEFAULT_CONFIG
-from agent.prompts import SYSTEM_INSTRUCTION
-from agent.tools import (
+from AgentHack26.agent.config import DEFAULT_CONFIG
+from AgentHack26.agent.prompts import SYSTEM_INSTRUCTION
+from AgentHack26.agent.tools import (
     build_mcp_toolset,
     explain_and_allocate_tracts,
     get_model_evaluation,
