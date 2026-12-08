@@ -70,7 +70,6 @@ jobs:
       - name: Terraform init
         run: |
           if [ -n "${{ vars.TF_STATE_BUCKET }}" ]; then
-            sed -i 's/# backend "gcs" {}/backend "gcs" {}/' versions.tf
             terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="prefix=agenthack26/terraform/state"
           else
             terraform init -backend=false
@@ -80,4 +79,6 @@ jobs:
         run: |
           terraform plan -no-color -input=false \
             -var="project_id=${{ vars.GCP_PROJECT_ID }}" \
-            -var="region=${{ vars.GCP_REGION || 'us-central1' }}"
+            -var="region=${{ vars.GCP_REGION || 'us-central1' }}" \
+            -var="service_name=${{ vars.CLOUD_RUN_SERVICE || 'telehealth-equity-agent' }}" \
+            -var="artifact_registry_repo=${{ vars.AR_REPOSITORY || 'telehealth-agent' }}"

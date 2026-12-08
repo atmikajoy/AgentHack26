@@ -104,13 +104,14 @@ jobs:
         if: vars.TF_STATE_BUCKET != ''
         working-directory: terraform
         run: |
-          sed -i 's/# backend "gcs" {}/backend "gcs" {}/' versions.tf
           terraform init \
             -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
             -backend-config="prefix=agenthack26/terraform/state"
           terraform apply -auto-approve -input=false \
             -var="project_id=${{ vars.GCP_PROJECT_ID }}" \
             -var="region=${{ env.GCP_REGION }}" \
+            -var="service_name=${{ env.CLOUD_RUN_SERVICE }}" \
+            -var="artifact_registry_repo=${{ env.AR_REPOSITORY }}" \
             -var="environment=${{ inputs.environment || 'dev' }}" \
             -var="target_state=${{ inputs.target_state || 'MS' }}" \
             -var="state_fips=${{ inputs.state_fips || '28' }}" \

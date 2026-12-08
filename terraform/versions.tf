@@ -9,7 +9,7 @@ terraform {
   }
 
   # Optional remote state in GCS (configured via `-backend-config` in CI/CD)
-  # backend "gcs" {}
+  backend "gcs" {}
 }
 
 provider "google" {
