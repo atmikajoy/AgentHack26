@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from AgentHack26.agent.bigquery_client import BigQueryRunner
-from AgentHack26.agent.config import DEFAULT_CONFIG
-from AgentHack26.agent.tools.tier_classifier import apply_budget_and_caps, classify_tract_intervention
+from agent.bigquery_client import BigQueryRunner
+from agent.config import DEFAULT_CONFIG
+from agent.tools.tier_classifier import apply_budget_and_caps, classify_tract_intervention
 
 
 def explain_and_allocate_tracts(
@@ -18,13 +18,17 @@ def explain_and_allocate_tracts(
     max_kiosks: int | None = None,
     max_vans: int | None = None,
     max_wireline: int | None = None,
+    closure_id: str | None = None,
+    radius_km: float | None = None,
 ) -> dict[str, Any]:
     """Predict tract checkup gaps with ML.EXPLAIN_PREDICT and assign interventions.
 
     Args:
         state_code: Two-letter state abbreviation (e.g. 'MS', 'AL', 'CA', 'NY', 'GA', 'TX').
         top_k_features: Number of top local feature attributions per tract.
-        limit: Maximum number of highest-gap tracts to evaluate.
+        limit: Maximum number of highest-gap tracts to return.
+        closure_id: Exact closure event ID, e.g. CLS-NY-01. For a radius follow-up, reuse the prior closure ID.
+        radius_km: Straight-line distance from that specific closure, in kilometers. Supply together with closure_id.
         budget_usd: Optional total grant budget cap in USD.
         max_tablets: Optional cap on Tier 3 Cellular Tablet Kits.
         max_kiosks: Optional cap on Tier 4 Telehealth Kiosks.
@@ -36,7 +40,16 @@ def explain_and_allocate_tracts(
         distances, deterministic intervention tiers, and budget allocation summary.
     """
     runner = BigQueryRunner(DEFAULT_CONFIG)
+    closure_id = closure_id.strip().upper() if closure_id else None
+    closure_id = closure_id or None
+    if (closure_id is None) != (radius_km is None):
+        return {"error": "Provide both closure_id and radius_km."}
+    if radius_km is not None and not 0 < radius_km <= 250:
+        return {"error": "radius_km must be greater than 0 and at most 250."}
+
     rows = runner.explain_predict(
+        closure_id=closure_id,
+        radius_km=radius_km,
         state_code=state_code,
         top_k_features=top_k_features,
         limit=limit,
@@ -44,7 +57,10 @@ def explain_and_allocate_tracts(
 
     classified: list[dict[str, Any]] = []
     for row in rows:
-        tier_info = classify_tract_intervention(row)
+        tier_row = row if closure_id is None else {
+            **row, "nearest_closure_km": row["selected_closure_km"]
+        }
+        tier_info = classify_tract_intervention(tier_row)
         classified.append({**row, **tier_info})
 
     tier_caps: dict[str, int] = {}
@@ -64,6 +80,9 @@ def explain_and_allocate_tracts(
     )
     return {
         "state_code": state_code.upper(),
+        "closure_id": closure_id,
+        "radius_km": radius_km,
+        "eligible_tract_count": rows[0]["eligible_tract_count"] if rows else 0,
         "model": DEFAULT_CONFIG.bqml_model,
         **allocation,
     }

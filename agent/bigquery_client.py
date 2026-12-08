@@ -6,7 +6,7 @@ from typing import Any
 
 from google.cloud import bigquery
 
-from AgentHack26.agent.config import AgentConfig, DEFAULT_CONFIG
+from agent.config import AgentConfig, DEFAULT_CONFIG
 
 
 class BigQueryRunner:
@@ -42,14 +42,31 @@ class BigQueryRunner:
         state_code: str,
         top_k_features: int = 5,
         limit: int = 25,
+        closure_id: str | None = None,
+        radius_km: float | None = None,
     ) -> list[dict[str, Any]]:
         """Run ML.EXPLAIN_PREDICT joined with spatial clinic/closure proximity."""
+        if type(top_k_features) is not int or not 1 <= top_k_features <= 20:
+            raise ValueError("top_k_features must be an integer from 1 to 20.")
         model_ref = self.config.table_ref(self.config.bqml_model)
         features_ref = self.config.table_ref("v_tract_training_features")
         spatial_ref = self.config.table_ref("v_tract_spatial_access")
+        hrsa_ref = self.config.table_ref("v_tract_hrsa_enriched")
+        acs_ref = self.config.table_ref("acs_income_and_device_ownership")
+        closures_ref = self.config.table_ref("historical_facility_closures_10yr")
 
         sql = f"""
-        WITH explained AS (
+        WITH closure_scope AS (
+          SELECT a.census_tract_geoid,
+                 MIN(ST_DISTANCE(ST_CENTROID(a.tract_geom), c.closure_geom)) / 1000.0
+                   AS selected_closure_km
+          FROM {acs_ref} AS a
+          JOIN {closures_ref} AS c ON a.state_code = c.state_code
+          WHERE a.state_code = @state_code
+            AND c.closure_event_id = @closure_id
+            AND ST_DWITHIN(ST_CENTROID(a.tract_geom), c.closure_geom, @radius_km * 1000)
+          GROUP BY a.census_tract_geoid
+        ), explained AS (
           SELECT
             census_tract_geoid,
             state_code,
@@ -70,8 +87,11 @@ class BigQueryRunner:
               SELECT *
               FROM {features_ref}
               WHERE state_code = @state_code
+                AND (@closure_id IS NULL OR census_tract_geoid IN (
+                  SELECT census_tract_geoid FROM closure_scope
+                ))
             ),
-            STRUCT(@top_k AS top_k_features)
+            STRUCT({top_k_features} AS top_k_features)
           )
         )
         SELECT
@@ -79,17 +99,25 @@ class BigQueryRunner:
           s.nearest_active_clinic_km,
           s.nearest_safety_net_km,
           s.nearest_closure_km,
-          s.closures_within_25km
+          s.closures_within_25km,
+          ROUND(cs.selected_closure_km, 2) AS selected_closure_km,
+          h.hrsa_site_name,
+          h.nearest_hrsa_site_km,
+          COUNT(*) OVER () AS eligible_tract_count
         FROM explained AS e
         LEFT JOIN {spatial_ref} AS s
           USING (census_tract_geoid)
-        ORDER BY e.predicted_gap_pts DESC
+        LEFT JOIN closure_scope AS cs USING (census_tract_geoid)
+        LEFT JOIN {hrsa_ref} AS h
+          ON CAST(e.census_tract_geoid AS STRING) = CAST(h.census_tract_geoid AS STRING)
+        ORDER BY e.predicted_gap_pts DESC, e.census_tract_geoid
         LIMIT @limit
         """
         params = [
             bigquery.ScalarQueryParameter("state_code", "STRING", state_code.upper()),
-            bigquery.ScalarQueryParameter("top_k", "INT64", top_k_features),
             bigquery.ScalarQueryParameter("limit", "INT64", limit),
+            bigquery.ScalarQueryParameter("closure_id", "STRING", closure_id),
+            bigquery.ScalarQueryParameter("radius_km", "FLOAT64", radius_km),
         ]
         return self.query(sql, params)
 

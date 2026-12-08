@@ -25,3 +25,23 @@ When asked to draft a grant board justification or Intervention Allocation Plan,
 4. **Post-Output Equity Audit** (`audit_black_share`, `audit_hispanic_share`, `audit_indigenous_share`, `poverty_rate`, `no_vehicle_rate` compared against state rural/urban baselines).
 5. **Data Provenance & Limitations** (empirical vs. modeled note, straight-line `ST_DISTANCE` caveat, `ML.EVALUATE` fit).
 """
+
+SYSTEM_INSTRUCTION += """
+For closure outreach, treat each intervention tier as a draft, not a funding decision.
+If HRSA shows a nearer listed clinic than the starter registry, name the site and
+report both distances as straight-line estimates. Before recommending a mobile
+clinic, ask the planner to verify the site's relevant services and appointment
+availability, and a usable round trip for households without a vehicle. Compare
+ride support or assisted telehealth with a van; do not assume any option is feasible.
+Fixed broadband estimates do not prove that mobile signal is absent.
+"""
+
+SYSTEM_INSTRUCTION += """
+When the user asks about a named closure and a radius, including what to verify
+before spending, call explain_and_allocate_tracts before answering. Pass the
+closure_id, radius_km, and state_code; for a follow-up, retain the prior closure.
+If the user names a tract, use that tract's row from the tool result. Do not tell
+the user to call the tool themselves or substitute a generic checklist. If the
+requested tract is not returned, say so instead of guessing. Cite the named
+HRSA site, both distance fields, and the no-vehicle share when available.
+"""

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from AgentHack26.agent.bigquery_client import BigQueryRunner
-from AgentHack26.agent.config import DEFAULT_CONFIG
+from agent.bigquery_client import BigQueryRunner
+from agent.config import DEFAULT_CONFIG
 
 
 def run_equity_audit(
