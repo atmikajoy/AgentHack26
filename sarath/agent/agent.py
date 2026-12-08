@@ -5,6 +5,7 @@ from __future__ import annotations
 from google.adk.agents import LlmAgent
 
 from agent.config import DEFAULT_CONFIG
+from agent.tools.closure_planner import plan_after_closure
 from agent.prompts import SYSTEM_INSTRUCTION
 from agent.tools import (
     build_mcp_toolset,
@@ -20,6 +21,7 @@ def create_root_agent() -> LlmAgent:
         explain_and_allocate_tracts,
         get_model_evaluation,
         run_equity_audit,
+        plan_after_closure,
     ]
     mcp_toolset = build_mcp_toolset(DEFAULT_CONFIG)
     if mcp_toolset is not None:

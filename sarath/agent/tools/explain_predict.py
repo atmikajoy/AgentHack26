@@ -36,11 +36,28 @@ def explain_and_allocate_tracts(
         distances, deterministic intervention tiers, and budget allocation summary.
     """
     runner = BigQueryRunner(DEFAULT_CONFIG)
-    rows = runner.explain_predict(
-        state_code=state_code,
-        top_k_features=top_k_features,
-        limit=limit,
-    )
+    try:
+        rows = runner.explain_predict(
+            state_code=state_code,
+            top_k_features=top_k_features,
+            limit=limit,
+        )
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "BigQuery prediction failed"
+        )
+        return {
+            "status": "error",
+            "error_code": "PREDICTION_UNAVAILABLE",
+            "message": (
+                "Prediction data is temporarily unavailable. "
+                "Please try again after the data connection is verified."
+            ),
+            "state_code": state_code.upper(),
+            "allocated_tracts": [],
+            "deferred_tracts": [],
+        }
 
     classified: list[dict[str, Any]] = []
     for row in rows:

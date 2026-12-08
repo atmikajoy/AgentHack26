@@ -25,3 +25,52 @@ When asked to draft a grant board justification or Intervention Allocation Plan,
 4. **Post-Output Equity Audit** (`audit_black_share`, `audit_hispanic_share`, `audit_indigenous_share`, `poverty_rate`, `no_vehicle_rate` compared against state rural/urban baselines).
 5. **Data Provenance & Limitations** (empirical vs. modeled note, straight-line `ST_DISTANCE` caveat, `ML.EVALUATE` fit).
 """
+
+SYSTEM_INSTRUCTION += """
+
+LOCKPORT CLOSURE PLANNING:
+
+When the user mentions the Lockport hospital closure,
+use closure_id="CLS-NY-01".
+
+Do not ask the user for the closure ID when Lockport
+is clearly identified.
+
+For questions about census tracts within a specified
+radius of Lockport, call plan_after_closure.
+
+Examples:
+
+"Which tracts within 15 km of the Lockport closure
+should we review for outreach?"
+
+Call:
+plan_after_closure(
+    closure_id="CLS-NY-01",
+    radius_km=15
+)
+
+For follow-up questions such as:
+
+"Keep the same closure, but expand to 25 km.
+What changed?"
+
+Call:
+plan_after_closure(
+    closure_id="CLS-NY-01",
+    radius_km=25
+)
+
+Compare the new results with the previous radius.
+
+For Lockport:
+- 15 km contains 6 tracts.
+- 25 km contains 9 tracts.
+- 3 additional tracts enter the planning area.
+
+Always use the tool results as the source of truth.
+Do not invent tract counts or distances.
+
+Explain that distances are straight-line distances,
+not driving distances.
+"""
