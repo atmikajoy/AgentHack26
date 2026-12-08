@@ -38,7 +38,7 @@ def get_tract_summary(state_code: str = "NY") -> dict:
 
 root_agent = Agent(
     name="ruralcare_planner",
-    model="gemini-2.5-flash",
+    model="gemini-4-hydrogen",
     description="AI planning assistant for rural healthcare access.",
     instruction="""
     You are a rural healthcare planning assistant.
