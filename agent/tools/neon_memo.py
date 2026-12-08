@@ -1,4 +1,4 @@
-"""Grant-board memo drafting with Gemini 4 Neon, falling back to Gemini 4 Hydrogen."""
+"""Grant-board memo drafting with Gemini 3.8 Flash, falling back to Gemini 3.8 Flash."""
 from __future__ import annotations
 
 import logging
