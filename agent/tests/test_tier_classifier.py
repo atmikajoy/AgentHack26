@@ -2,8 +2,8 @@
 
 import unittest
 
-from AgentHack26.agent.config import AgentConfig
-from AgentHack26.agent.tools.tier_classifier import apply_budget_and_caps, classify_tract_intervention
+from agent.config import AgentConfig
+from agent.tools.tier_classifier import apply_budget_and_caps, classify_tract_intervention
 
 
 class TestTierClassifier(unittest.TestCase):

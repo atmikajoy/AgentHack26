@@ -1,0 +1,242 @@
+2026-12-08 17:06:06,314 - INFO - envs.py:83 - Loaded .env file for agent at /home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/.env
+2026-12-08 17:06:06,523 - WARNING - mcp_tools.py:21 - Neither MCP_TOOLBOX_URL nor MCP_SERVER_URL is set; skipping Google-managed MCPToolset initialization.
+2026-12-08 17:06:06,529 - INFO - envs.py:83 - Loaded .env file for agent at /home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/.env
+2026-12-08 17:06:06,529 - INFO - local_storage.py:104 - Using per-agent session storage rooted at /home/student_00_ef06dfa9a697/AgentHack26/sarath
+2026-12-08 17:06:06,529 - INFO - local_storage.py:136 - Using per-agent artifact storage rooted at /home/student_00_ef06dfa9a697/AgentHack26/sarath
+2026-12-08 17:06:06,529 - INFO - service_factory.py:333 - Using in-memory memory service
+2026-12-08 17:06:06,535 - INFO - local_storage.py:80 - Creating local session service at /home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/.adk/session.db
+2026-12-08 17:07:43,352 - INFO - google_llm.py:282 - Sending out request, model: gemini-2.5-flash, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+2026-12-08 17:07:44,330 - INFO - _client.py:1926 - HTTP Request: POST https://us-east1-aiplatform.googleapis.com/v1beta1/projects/qwiklabs-gcp-00-ccdff7b2d4b4/locations/us-east1/publishers/google/models/gemini-2.5-flash:generateContent "HTTP/1.1 200 OK"
+2026-12-08 17:07:44,361 - INFO - google_llm.py:392 - Response received from the model.
+2026-12-08 17:07:45,288 - INFO - google_llm.py:282 - Sending out request, model: gemini-2.5-flash, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+2026-12-08 17:07:53,165 - INFO - _client.py:1926 - HTTP Request: POST https://us-east1-aiplatform.googleapis.com/v1beta1/projects/qwiklabs-gcp-00-ccdff7b2d4b4/locations/us-east1/publishers/google/models/gemini-2.5-flash:generateContent "HTTP/1.1 200 OK"
+2026-12-08 17:07:53,168 - INFO - google_llm.py:392 - Response received from the model.
+2026-12-08 17:07:55,045 - INFO - google_llm.py:282 - Sending out request, model: gemini-2.5-flash, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+2026-12-08 17:08:06,275 - INFO - _client.py:1926 - HTTP Request: POST https://us-east1-aiplatform.googleapis.com/v1beta1/projects/qwiklabs-gcp-00-ccdff7b2d4b4/locations/us-east1/publishers/google/models/gemini-2.5-flash:generateContent "HTTP/1.1 200 OK"
+2026-12-08 17:08:06,278 - INFO - google_llm.py:392 - Response received from the model.
+2026-12-08 17:08:06,755 - ERROR - _node_runner.py:204 - Node execution failed with exception
+Traceback (most recent call last):
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_node_runner.py", line 176, in run
+    await self._execute_node(ctx, node_input)
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_node_runner.py", line 421, in _execute_node
+    await self._run_node_loop(ctx, node_input)
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_node_runner.py", line 433, in _run_node_loop
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_base_node.py", line 218, in run
+    item = await anext(agen, _sentinel)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/llm_agent.py", line 710, in _run_impl
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_llm_agent_wrapper.py", line 555, in run_llm_agent_as_node
+    async for event in run_iter:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/base_agent.py", line 377, in run_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/base_agent.py", line 479, in _run_with_lifecycle
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/telemetry/_instrumentation.py", line 169, in stream_in_scope
+    item = await _drive(owned.__anext__())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/telemetry/_instrumentation.py", line 157, in _drive
+    return await step
+           ^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/base_agent.py", line 442, in _run
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/llm_agent.py", line 659, in _run_async_impl
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 295, in run_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 396, in _run_one_step_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 518, in _postprocess_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 542, in _postprocess_handle_function_calls_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/core/_function_call_postprocessor.py", line 80, in postprocess_handle_function_calls_async
+    function_response_event = await functions.handle_function_calls_async(
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_functions.py", line 277, in handle_function_calls_async
+    return await functions.handle_function_call_list_async(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_functions.py", line 257, in handle_function_call_list_async
+    return await _handle_function_call_list_async(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 402, in handle_function_call_list_async
+    return await _execute_prepared_function_calls_async(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 376, in _execute_prepared_function_calls_async
+    return await _execute_prepared_function_calls(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 274, in _execute_prepared_function_calls
+    maybe_function_response_events = await _gather_or_cancel(tasks)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 201, in _gather_or_cancel
+    return list(await gatherer)
+                ^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 708, in _execute_single_prepared_call_async
+    return await _execute_single_prepared_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 673, in _execute_single_prepared_call
+    tel_ctx.function_response_event = await _run_with_trace()
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 613, in _run_with_trace
+    raise tool_error
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 585, in _run_with_trace
+    function_response = await tool_runner()
+                        ^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 685, in _call_tool_async
+    result: object = await tool.run_async(args=args, tool_context=tool_context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/tools/function_tool.py", line 561, in run_async
+    return await self._invoke_callable(self.func, args_to_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/tools/function_tool.py", line 661, in _invoke_callable
+    return await _invoke_callable(target, args_to_call, unwrapped=unwrapped)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/utils/_sync_runner.py", line 232, in invoke_callable
+    result = target(**kwargs)
+             ^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/tools/explain_predict.py", line 39, in explain_and_allocate_tracts
+    rows = runner.explain_predict(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/bigquery_client.py", line 94, in explain_predict
+    return self.query(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/bigquery_client.py", line 38, in query
+    return [dict(row.items()) for row in job.result()]
+                                         ^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/cloud/bigquery/job/query.py", line 1797, in result
+    while not is_job_done():
+              ^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py", line 295, in retry_wrapped_func
+    return retry_target(
+           ^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py", line 157, in retry_target
+    next_sleep = _retry_error_helper(
+                 ^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_base.py", line 215, in _retry_error_helper
+    raise final_exc from source_exc
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py", line 148, in retry_target
+    result = target()
+             ^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/cloud/bigquery/job/query.py", line 1746, in is_job_done
+    raise job_failed_exception
+google.api_core.exceptions.NotFound: 404 Not found: Table qwiklabs-gcp-00-ccdff7b2d4b4:a4i_telehealth.v_tract_spatial_access was not found in location US; reason: notFound, message: Not found: Table qwiklabs-gcp-00-ccdff7b2d4b4:a4i_telehealth.v_tract_spatial_access was not found in location US
+
+Location: US
+Job ID: 3e5e47a2-044e-4d73-bc39-81969e9f5f9c
+
+2026-12-08 17:08:06,775 - ERROR - runners.py:884 - Root node telehealth_equity_planner failed.
+Traceback (most recent call last):
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/runners.py", line 873, in _cleanup_root_task
+    await task
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_node_runner_utils.py", line 282, in _drive_root_node
+    raise e.error
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_node_runner.py", line 176, in run
+    await self._execute_node(ctx, node_input)
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_node_runner.py", line 421, in _execute_node
+    await self._run_node_loop(ctx, node_input)
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_node_runner.py", line 433, in _run_node_loop
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_base_node.py", line 218, in run
+    item = await anext(agen, _sentinel)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/llm_agent.py", line 710, in _run_impl
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/workflow/_llm_agent_wrapper.py", line 555, in run_llm_agent_as_node
+    async for event in run_iter:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/base_agent.py", line 377, in run_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/base_agent.py", line 479, in _run_with_lifecycle
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/telemetry/_instrumentation.py", line 169, in stream_in_scope
+    item = await _drive(owned.__anext__())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/telemetry/_instrumentation.py", line 157, in _drive
+    return await step
+           ^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/base_agent.py", line 442, in _run
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/agents/llm_agent.py", line 659, in _run_async_impl
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 295, in run_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 396, in _run_one_step_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 518, in _postprocess_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/base_llm_flow.py", line 542, in _postprocess_handle_function_calls_async
+    async for event in agen:
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/core/_function_call_postprocessor.py", line 80, in postprocess_handle_function_calls_async
+    function_response_event = await functions.handle_function_calls_async(
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_functions.py", line 277, in handle_function_calls_async
+    return await functions.handle_function_call_list_async(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_functions.py", line 257, in handle_function_call_list_async
+    return await _handle_function_call_list_async(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 402, in handle_function_call_list_async
+    return await _execute_prepared_function_calls_async(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 376, in _execute_prepared_function_calls_async
+    return await _execute_prepared_function_calls(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 274, in _execute_prepared_function_calls
+    maybe_function_response_events = await _gather_or_cancel(tasks)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_batch_executor.py", line 201, in _gather_or_cancel
+    return list(await gatherer)
+                ^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 708, in _execute_single_prepared_call_async
+    return await _execute_single_prepared_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 673, in _execute_single_prepared_call
+    tel_ctx.function_response_event = await _run_with_trace()
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 613, in _run_with_trace
+    raise tool_error
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 585, in _run_with_trace
+    function_response = await tool_runner()
+                        ^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/flows/llm_flows/tools/_caller.py", line 685, in _call_tool_async
+    result: object = await tool.run_async(args=args, tool_context=tool_context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/tools/function_tool.py", line 561, in run_async
+    return await self._invoke_callable(self.func, args_to_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/tools/function_tool.py", line 661, in _invoke_callable
+    return await _invoke_callable(target, args_to_call, unwrapped=unwrapped)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/adk/utils/_sync_runner.py", line 232, in invoke_callable
+    result = target(**kwargs)
+             ^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/tools/explain_predict.py", line 39, in explain_and_allocate_tracts
+    rows = runner.explain_predict(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/bigquery_client.py", line 94, in explain_predict
+    return self.query(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/sarath/agent/bigquery_client.py", line 38, in query
+    return [dict(row.items()) for row in job.result()]
+                                         ^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/cloud/bigquery/job/query.py", line 1797, in result
+    while not is_job_done():
+              ^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py", line 295, in retry_wrapped_func
+    return retry_target(
+           ^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py", line 157, in retry_target
+    next_sleep = _retry_error_helper(
+                 ^^^^^^^^^^^^^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_base.py", line 215, in _retry_error_helper
+    raise final_exc from source_exc
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py", line 148, in retry_target
+    result = target()
+             ^^^^^^^^
+  File "/home/student_00_ef06dfa9a697/AgentHack26/agent/.venv/lib/python3.12/site-packages/google/cloud/bigquery/job/query.py", line 1746, in is_job_done
+    raise job_failed_exception
+google.api_core.exceptions.NotFound: 404 Not found: Table qwiklabs-gcp-00-ccdff7b2d4b4:a4i_telehealth.v_tract_spatial_access was not found in location US; reason: notFound, message: Not found: Table qwiklabs-gcp-00-ccdff7b2d4b4:a4i_telehealth.v_tract_spatial_access was not found in location US
+
+Location: US
+Job ID: 3e5e47a2-044e-4d73-bc39-81969e9f5f9c
+
