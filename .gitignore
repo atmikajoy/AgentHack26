@@ -18,3 +18,4 @@ __pycache__/
 !terraform.tfvars.example
 .terraform.lock.hcl
 
+web/.firebase/hosting.ZGlzdA.cache
