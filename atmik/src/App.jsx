@@ -1,3 +1,4 @@
+import { askAgent } from './services/agentApi';
 import React, { useState } from 'react';
 import {
   INITIAL_TRACTS,
@@ -67,45 +68,34 @@ export default function App() {
   }
 
   // TODO(agent-integration): Replace simulated Q&A with POST /api/agent/chat (ADK agent)
-  function handleSendQuery(q) {
-    setMessages((prev) => [...prev, { role: 'user', text: q }]);
-    const ql = q.toLowerCase();
+  async function handleSendQuery(q) {
+    if (!q?.trim()) return;
 
-    setTimeout(() => {
-      const matched = tracts.find(
-        (t) =>
-          ql.includes(t.county.toLowerCase()) || ql.includes(t.name.toLowerCase())
-      );
-      let reply = '';
-      if (matched) {
-        reply = generateContextualAnswer(q, matched);
-      } else if (
-        ql.includes('shortfall') ||
-        ql.includes('number') ||
-        ql.includes('mean')
-      ) {
-        reply =
-          'The shortfall badge shows how far below the NY State annual checkup average an area falls (e.g., 6.1% below NY avg), along with estimated missed checkups per year. Red indicates severe shortfalls.';
-      } else if (ql.includes('audit') || ql.includes('equity')) {
-        const app = tracts.filter((t) => t.approved);
-        const ruralPct = app.length
-          ? Math.round(
-              (app.filter((t) => t.county !== 'Bronx').length / app.length) * 100
-            )
-          : 0;
-        reply = `Equity Check: ${app.length} areas approved. ${ruralPct}% of approved funding goes to upstate rural closure tracts, with zero virtual-only dollars assigned to offline areas.`;
-      } else {
-        reply =
-          'Ask about any NY county (St. Lawrence, Franklin, Delaware, Chautauqua, Niagara, Bronx), or switch to Map to click hospitals directly.';
-      }
-      setMessages((prev) => [...prev, { role: 'assistant', text: reply }]);
-    }, 120);
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', text: q },
+    ]);
+
+    try {
+      const reply = await askAgent(q);
+
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', text: reply },
+      ]);
+    } catch (error) {
+      console.error('ADK chat failed:', error);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          text: `Unable to reach the agent: ${error.message}`,
+        },
+      ]);
+    }
   }
 
-  // TODO(agent-integration): Replace simulated lookup with:
-  // 1. Google Maps Places / Geocoding API (`name` -> `lat`, `lng`, `county`)
-  // 2. BigQuery spatial join (`ST_CONTAINS(tract_geom, ST_GEOGPOINT(lng, lat))`)
-  // 3. `ML.EXPLAIN_PREDICT` call for the matched census tract
   function handleAddHospital(rawName) {
     const lower = rawName.toLowerCase();
     let county = 'Essex';
