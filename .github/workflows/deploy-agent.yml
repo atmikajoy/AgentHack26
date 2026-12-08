@@ -114,6 +114,7 @@ jobs:
             -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
             -backend-config="prefix=agenthack26/terraform/state"
           terraform apply -auto-approve -input=false \
+            -target=google_cloud_run_v2_service.agent \
             -var="project_id=${{ vars.GCP_PROJECT_ID }}" \
             -var="region=${{ env.GCP_REGION }}" \
             -var="service_name=${{ env.CLOUD_RUN_SERVICE }}" \
