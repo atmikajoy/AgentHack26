@@ -1,0 +1,12 @@
+# GCP & Keyless IAM Setup (HAri)
+
+- **Project ID:** `qwiklabs-gcp-00-ccdff7b2d4b4`
+- **Service Account:** `health-equity-agent-sa@qwiklabs-gcp-00-ccdff7b2d4b4.iam.gserviceaccount.com`
+
+## IAM Roles Configured
+- `roles/bigquery.dataViewer` — Read census tract & closure tables
+- `roles/bigquery.jobUser` — Run BigQuery & `ML.EXPLAIN_PREDICT` jobs
+- `roles/aiplatform.user` — Vertex AI / Gemini agent calls
+
+## Keyless Cloud Run Deployment
+`gcloud run deploy health-equity-agent --source . --region us-central1 --service-account="health-equity-agent-sa@qwiklabs-gcp-00-ccdff7b2d4b4.iam.gserviceaccount.com" --set-env-vars="GCP_PROJECT_ID=qwiklabs-gcp-00-ccdff7b2d4b4"`
