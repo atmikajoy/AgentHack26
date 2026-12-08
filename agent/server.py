@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -19,6 +20,7 @@ from pydantic import BaseModel, Field
 from agent.agent import root_agent
 from agent.bigquery_client import BigQueryRunner
 from agent.config import DEFAULT_CONFIG
+from agent.chat_format import build_chat_response, friendly_status
 from agent.tools.explain_predict import explain_and_allocate_tracts
 
 logger = logging.getLogger(__name__)
@@ -140,7 +142,7 @@ def _to_ui_tract(row: dict[str, Any], extra: dict[str, Any] | None = None) -> di
     """Convert backend explain_predict + tier row into Atmik's UI tract schema."""
     extra = extra or {}
     geoid = str(row.get("census_tract_geoid", ""))
-    county = str(extra.get("county_name") or row.get("county_name") or "New York")
+    county = str(extra.get("county_name") or row.get("county_name") or "New York").replace(" County", "")
     lat = float(extra.get("lat") or 42.9)
     lng = float(extra.get("lng") or -75.5)
     map_x, map_y = _ny_lat_lng_to_svg(lat, lng)
@@ -284,7 +286,7 @@ async def chat_stream(req: ChatRequest) -> StreamingResponse:
                     if fn_call and getattr(fn_call, "name", None):
                         yield _sse_event({
                             "type": "status",
-                            "text": f"Running {fn_call.name}...",
+                            "text": friendly_status(fn_call.name),
                         })
                     text = getattr(part, "text", None)
                     if text:
@@ -296,8 +298,11 @@ async def chat_stream(req: ChatRequest) -> StreamingResponse:
                             full_text += text
                         if delta:
                             yield _sse_event({"type": "delta", "text": delta})
+            yield _sse_event({"type": "status", "text": "Summarizing the answer…"})
+            answer = await asyncio.to_thread(build_chat_response, full_text)
             yield _sse_event({
                 "type": "done",
+                "answer": answer,
                 "text": full_text,
                 "session_id": session_id,
             })

@@ -152,22 +152,17 @@ export default function App() {
           }
         },
         onDelta: (delta) => {
-          streamedText += delta;
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMsgId ? { ...m, text: streamedText } : m
-            )
-          );
-        },
+        if (!streamedText) {
+          setMessages((prev) => prev.map((m) => (m.id === assistantMsgId ? { ...m, text: 'Writing the answer…' } : m)));
+        }
+        streamedText += delta;
+      },
         onDone: (evt) => {
-          if (evt.session_id) sessionIdRef.current = evt.session_id;
-          const finalText = evt.text || streamedText || 'No response received.';
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMsgId ? { ...m, text: finalText } : m
-            )
-          );
-        },
+        if (evt.session_id) sessionIdRef.current = evt.session_id;
+        const answer = evt.answer || null;
+        const finalText = (answer && answer.summary) || evt.text || streamedText || 'No response received.';
+        setMessages((prev) => prev.map((m) => (m.id === assistantMsgId ? { ...m, text: finalText, answer } : m)));
+      },
         onError: () => {
           failed = true;
         },
@@ -335,7 +330,7 @@ export default function App() {
   return (
     <>
       {/* Minimal Transparent Header */}
-      <header className="fixed top-0 left-0 right-0 z-30 bg-transparent px-5 py-3.5 pointer-events-none">
+      <header className="fixed top-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-b border-[#e4effa] shadow-sm px-5 py-3.5 pointer-events-none">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 pointer-events-auto">
             <span className="w-2 h-2 rounded-full bg-[#384959]" />
