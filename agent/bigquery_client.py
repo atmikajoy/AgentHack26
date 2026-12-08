@@ -51,7 +51,7 @@ class BigQueryRunner:
         model_ref = self.config.table_ref(self.config.bqml_model)
         features_ref = self.config.table_ref("v_tract_training_features")
         spatial_ref = self.config.table_ref("v_tract_spatial_access")
-        hrsa_ref = self.config.table_ref("v_tract_hrsa_enriched")
+        context_ref = self.config.table_ref("v_lockport_planner_context")
         acs_ref = self.config.table_ref("acs_income_and_device_ownership")
         closures_ref = self.config.table_ref("historical_facility_closures_10yr")
 
@@ -103,12 +103,27 @@ class BigQueryRunner:
           ROUND(cs.selected_closure_km, 2) AS selected_closure_km,
           h.hrsa_site_name,
           h.nearest_hrsa_site_km,
+          h.library_name,
+          h.library_address,
+          h.centroid_to_library_km,
+          h.state_directory_status,
+          h.transit_route,
+          h.transit_evidence,
+          h.transit_source_url,
+          h.transit_status,
+          h.limited_english_pct,
+          h.disability_pct,
+          h.usda_food_access_flag,
+          h.providers_reporting_coverage,
+          h.reported_coverage,
+          h.fcc_mobile_status,
+          h.indoor_video_status,
           COUNT(*) OVER () AS eligible_tract_count
         FROM explained AS e
         LEFT JOIN {spatial_ref} AS s
           USING (census_tract_geoid)
         LEFT JOIN closure_scope AS cs USING (census_tract_geoid)
-        LEFT JOIN {hrsa_ref} AS h
+        LEFT JOIN {context_ref} AS h
           ON CAST(e.census_tract_geoid AS STRING) = CAST(h.census_tract_geoid AS STRING)
         ORDER BY e.predicted_gap_pts DESC, e.census_tract_geoid
         LIMIT @limit
