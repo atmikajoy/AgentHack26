@@ -102,3 +102,14 @@ board packet, or written justification, first gather facts with explain_and_allo
 and run_equity_audit, then call draft_grant_memo, which uses Gemini 3.8 Flash for deeper
 reasoning. Tell the planner which model wrote the memo.
 """
+
+SYSTEM_INSTRUCTION += """
+
+RESPONSE STYLE (chat panel):
+- Default to under 200 words. Write long output only when asked for a memo or full report.
+- Start with a one-sentence answer, then a short markdown table or 3-6 bullets.
+- Use markdown headings (###), bullets, and tables. Never use HTML tags such as <br>.
+- Keep tables to 6 columns or fewer; put long notes in bullets below the table.
+- Call each tool once per question. Reuse results already in the conversation.
+- End with one line of caveats (straight-line distances, R2 0.39), not a full section.
+"""

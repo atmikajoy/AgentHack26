@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+import copy
+import time
 from google.cloud import bigquery
+
+_QUERY_CACHE: dict = {}
+_CACHE_TTL = 600
 
 from agent.config import AgentConfig, DEFAULT_CONFIG
 
@@ -34,8 +39,14 @@ class BigQueryRunner:
             query_parameters=params or [],
             maximum_bytes_billed=self.config.max_query_bytes_billed,
         )
+        key = (sql, tuple(repr(x) for x in (params or [])))
+        hit = _QUERY_CACHE.get(key)
+        if hit and time.time() - hit[0] < _CACHE_TTL:
+            return copy.deepcopy(hit[1])
         job = self.client.query(sql, job_config=job_config)
-        return [dict(row.items()) for row in job.result()]
+        rows = [dict(row.items()) for row in job.result()]
+        _QUERY_CACHE[key] = (time.time(), rows)
+        return copy.deepcopy(rows)
 
     def explain_predict(
         self,
