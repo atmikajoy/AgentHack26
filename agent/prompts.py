@@ -97,8 +97,8 @@ us decide what to verify before spending."
 SYSTEM_INSTRUCTION += """
 
 MODELS:
-You run on Gemini 4 Hydrogen for fast tool use. When the planner asks for a grant memo,
+You run on Gemini 3.8 Flash for fast tool use. When the planner asks for a grant memo,
 board packet, or written justification, first gather facts with explain_and_allocate_tracts
-and run_equity_audit, then call draft_grant_memo, which uses Gemini 4 Neon for deeper
+and run_equity_audit, then call draft_grant_memo, which uses Gemini 3.8 Flash for deeper
 reasoning. Tell the planner which model wrote the memo.
 """

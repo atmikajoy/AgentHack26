@@ -13,7 +13,7 @@ target_state          = "MS"
 state_fips            = "28"
 
 # Gemini & Google-Managed MCP
-gemini_model          = "gemini-4-neon"
+gemini_model          = "gemini-3.8-flash"
 mcp_server_url        = "https://bigquery.googleapis.com/mcp"
 mcp_toolbox_url       = ""
 

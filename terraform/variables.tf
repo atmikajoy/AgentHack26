@@ -70,9 +70,9 @@ variable "state_fips" {
 }
 
 variable "gemini_model" {
-  description = "Vertex AI Gemini model ID used by the ADK LlmAgent (e.g. gemini-4-neon or gemini-4-hydrogen)."
+  description = "Vertex AI Gemini model ID used by the ADK LlmAgent (e.g. gemini-3.8-flash or gemini-3.8-flash)."
   type        = string
-  default     = "gemini-4-neon"
+  default     = "gemini-3.8-flash"
 }
 
 variable "mcp_server_url" {
