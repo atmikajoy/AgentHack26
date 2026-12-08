@@ -100,6 +100,12 @@ jobs:
           docker push "${IMAGE_BASE}:latest"
           echo "image_uri=${IMAGE_URI}" >> "$GITHUB_OUTPUT"
 
+      - name: Set up Terraform
+        if: vars.TF_STATE_BUCKET != ''
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
       - name: Deploy with Terraform (when TF_STATE_BUCKET is configured)
         if: vars.TF_STATE_BUCKET != ''
         working-directory: terraform
