@@ -93,3 +93,12 @@ Planning evidence does not change predictions or rankings.
 Summary line: "The model helps us spot where to look. The added data helps
 us decide what to verify before spending."
 """
+
+SYSTEM_INSTRUCTION += """
+
+MODELS:
+You run on Gemini 4 Hydrogen for fast tool use. When the planner asks for a grant memo,
+board packet, or written justification, first gather facts with explain_and_allocate_tracts
+and run_equity_audit, then call draft_grant_memo, which uses Gemini 4 Neon for deeper
+reasoning. Tell the planner which model wrote the memo.
+"""
