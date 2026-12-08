@@ -86,7 +86,52 @@ export default function MapView({
     .reduce((s, t) => s + (typeof t.customCost === 'number' ? t.customCost : MODALITIES[t.tier].cost), 0);
   const remaining = totalGrant - spent;
 
-  // Optional live Google Maps JS API integration when VITE_GOOGLE_MAPS_API_KEY is set
+  // Initialize the real Google Map when the SDK is ready.
+  useEffect(() => {
+    if (!mapsApiKey || !gmapContainerRef.current) return;
+
+    let cancelled = false;
+
+    function initMap() {
+      if (cancelled || !window.google?.maps || gmapInstanceRef.current) return;
+
+      gmapInstanceRef.current = new window.google.maps.Map(
+        gmapContainerRef.current,
+        {
+          center: { lat: 42.9, lng: -75.6 },
+          zoom: 7,
+          disableDefaultUI: true,
+          zoomControl: true,
+        }
+      );
+
+      setGoogleMapReady(true);
+    }
+
+    if (window.google?.maps) {
+      initMap();
+    } else {
+      const scriptId = 'google-maps-sdk';
+      let script = document.getElementById(scriptId);
+
+      if (!script) {
+        script = document.createElement('script');
+        script.id = scriptId;
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${mapsApiKey}`;
+        script.async = true;
+        document.head.appendChild(script);
+      }
+
+      script.addEventListener('load', initMap);
+    }
+
+    return () => {
+      cancelled = true;
+      document.getElementById('google-maps-sdk')
+        ?.removeEventListener('load', initMap);
+    };
+  }, [mapsApiKey]);
+
   useEffect(() => {
     if (!mapsApiKey || !gmapContainerRef.current) return;
 
