@@ -79,6 +79,7 @@ resource "google_service_account" "github_deployer" {
 
 locals {
   github_deployer_roles = toset([
+    "roles/viewer",
     "roles/artifactregistry.writer",
     "roles/run.admin",
     "roles/bigquery.jobUser",
