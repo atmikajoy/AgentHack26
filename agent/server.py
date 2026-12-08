@@ -76,6 +76,8 @@ def _map_tier_to_ui(tier_name: str) -> tuple[str, bool]:
     """Map backend tier name to UI modality key ('van' | 'kiosk' | 'tablet') and virtualOk."""
     if tier_name == "MOBILE_CLINIC_VAN":
         return "van", False
+    if tier_name == "WIRELINE_SUBSIDY":
+        return "wireline", False
     if tier_name == "CELLULAR_TABLET_KIT":
         return "tablet", True
     return "kiosk", True
@@ -96,7 +98,7 @@ def _format_driver_label(feature: str, row: dict[str, Any]) -> str:
         "no_device_share": f"No computer/tablet ({round(float(row.get('no_device_share') or 0) * 100)}%)",
         "cellular_only_share": f"Cellular-only homes ({round(float(row.get('cellular_only_share') or 0) * 100)}%)",
         "poverty_rate": f"Poverty rate ({round(float(row.get('poverty_rate') or 0) * 100)}%)",
-        "uninsured_adults_pct": f"Uninsured adults ({round(float(row.get('uninsured_adults_pct') or 0))}%)",
+        "uninsured_adults_pct": f"Uninsured adults ({round(float(row.get('uninsured_adults_pct') or 0) * 100)}%)",
     }
     return labels.get(feature, feature.replace("_", " ").title())
 
@@ -149,7 +151,7 @@ def _to_ui_tract(row: dict[str, Any], extra: dict[str, Any] | None = None) -> di
     safety_km = round(float(row.get("nearest_safety_net_km") or 0.0), 1)
     no_internet = int(round(float(row.get("no_internet_share") or 0.0) * 100))
     no_vehicle = int(round(float(row.get("no_vehicle_share") or 0.0) * 100))
-    diabetes = int(round(float(extra.get("diabetes_pct") or 12.0)))
+    diabetes = int(round(float(extra.get("diabetes_pct") or 0.0) * 100))
     pop = int(extra.get("total_population") or 3000)
 
     attrs = row.get("top_feature_attributions") or []
