@@ -350,7 +350,8 @@
       <button class="tab-btn" data-view="system">1. System</button>
       <button class="tab-btn" data-view="component">2. Component</button>
       <button class="tab-btn" data-view="architecture">3. Architecture</button>
-      <button class="tab-btn" data-view="specs">4. Tiers &amp; Guardrails</button>
+      <button class="tab-btn" data-view="webflow">4. Web Load Flow</button>
+      <button class="tab-btn" data-view="specs">5. Tiers &amp; Guardrails</button>
       <button class="theme-btn" id="themeToggle" title="Toggle light/dark mode">Dark Mode</button>
     </div>
   </div>
@@ -861,7 +862,189 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- 4. INTERVENTION TIERS, GUARDRAILS & REPO LAYOUT                       -->
+  <!-- 4. WEB APP STARTUP & DATA FLOW DIAGRAM                                -->
+  <!-- ===================================================================== -->
+  <section class="card" data-section="webflow">
+    <div class="card-header">
+      <div>
+        <h2><span class="step-pill">Diagram 4</span> Web Module — Startup &amp; Live Data Flow</h2>
+        <p class="card-desc">Shows how <code>web/src/App.jsx</code> hydrates on load: optimistic static defaults, parallel Firestore + Cloud Run fetches, live BigQuery tracts vs. pending <code>/api/facilities</code> 404, and chat endpoints.</p>
+      </div>
+      <div class="diagram-actions">
+        <button class="action-btn" onclick="zoomSvg('svg-webflow', -0.15)">-</button>
+        <button class="action-btn" onclick="zoomSvg('svg-webflow', 0)">100%</button>
+        <button class="action-btn" onclick="zoomSvg('svg-webflow', 0.15)">+</button>
+        <button class="action-btn" onclick="downloadSvg('svg-webflow', 'web-load-flow.svg')">Download SVG</button>
+      </div>
+    </div>
+    <div class="svg-viewport">
+      <div class="svg-stage" id="stage-svg-webflow">
+        <svg id="svg-webflow" class="diagram" viewBox="0 0 1200 560" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="wf-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+            </marker>
+            <marker id="wf-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="wf-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+            </marker>
+            <marker id="wf-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+            </marker>
+            <marker id="wf-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+            </marker>
+          </defs>
+
+          <!-- Background -->
+          <rect x="0" y="0" width="1200" height="560" rx="12" fill="#f8fafc"/>
+
+          <!-- ZONE 1: REACT INITIALIZATION -->
+          <rect x="20" y="25" width="265" height="510" rx="14" fill="#eef2ff" stroke="#6366f1" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="36" y="50" font-size="11.5" font-weight="800" fill="#4338ca" letter-spacing="0.05em">1. REACT INITIAL MOUNT</text>
+
+          <g filter="url(#ds)">
+            <rect x="36" y="68" width="233" height="105" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="2"/>
+            <rect x="36" y="68" width="233" height="28" rx="10" fill="#6366f1"/>
+            <rect x="36" y="84" width="233" height="12" fill="#6366f1"/>
+            <text x="50" y="87" font-size="12" font-weight="700" fill="#ffffff">Optimistic Initial State</text>
+            <text x="50" y="114" font-size="11" fill="#334155">&#x2022; tracts = INITIAL_TRACTS (static)</text>
+            <text x="50" y="132" font-size="11" fill="#334155">&#x2022; grants = INITIAL_GRANTS ($800K)</text>
+            <text x="50" y="150" font-size="11" fill="#334155">&#x2022; facilities = {hospitals:[], hrsa:[]}</text>
+            <text x="50" y="166" font-size="10.5" font-weight="600" fill="#4f46e5">backendStatus.loading = true</text>
+          </g>
+
+          <g filter="url(#ds)">
+            <rect x="36" y="205" width="233" height="108" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="2"/>
+            <rect x="36" y="205" width="233" height="28" rx="10" fill="#4f46e5"/>
+            <rect x="36" y="221" width="233" height="12" fill="#4f46e5"/>
+            <text x="50" y="224" font-size="12" font-weight="700" fill="#ffffff">useEffect &#x2192; initData()</text>
+            <text x="50" y="252" font-size="11" fill="#334155">1. Parallel Firestore reads</text>
+            <text x="50" y="270" font-size="11" fill="#334155">2. Promise.allSettled([</text>
+            <text x="60" y="286" font-size="10.5" fill="#475569">fetchLiveTracts('NY', 12),</text>
+            <text x="60" y="302" font-size="10.5" fill="#475569">fetchLiveFacilities('NY')])</text>
+          </g>
+
+          <g filter="url(#ds)">
+            <rect x="36" y="348" width="233" height="168" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="2"/>
+            <rect x="36" y="348" width="233" height="28" rx="10" fill="#6366f1"/>
+            <rect x="36" y="364" width="233" height="12" fill="#6366f1"/>
+            <text x="50" y="367" font-size="12" font-weight="700" fill="#ffffff">3. Merge &amp; Render Views</text>
+            <text x="50" y="395" font-size="11" fill="#334155">baseTracts + overrides + customTracts</text>
+            <text x="50" y="415" font-size="10.5" fill="#475569">&#x2022; CardsView / RowsView</text>
+            <text x="50" y="432" font-size="10.5" fill="#475569">&#x2022; OverviewSnapshot ($ committed)</text>
+            <text x="50" y="449" font-size="10.5" fill="#475569">&#x2022; MapView (Google Maps JS API)</text>
+            <text x="50" y="468" font-size="10.5" font-weight="700" fill="#b45309">Pill: "Tracts Live (12) &#xB7; Facilities pending"</text>
+            <text x="50" y="486" font-size="10.5" fill="#475569">&#x2022; CoordinatorChat (SSE stream)</text>
+            <text x="50" y="502" font-size="10.5" fill="#e11d48">&#x2022; MapView tract chat: local mock</text>
+          </g>
+
+          <!-- Arrow Initial -> useEffect -->
+          <path d="M 152 173 L 152 200" stroke="#6366f1" stroke-width="2.2" fill="none" marker-end="url(#wf-indigo)"/>
+
+          <!-- ZONE 2: FIRESTORE -->
+          <rect x="315" y="25" width="320" height="205" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="331" y="50" font-size="11.5" font-weight="800" fill="#b45309" letter-spacing="0.05em">2A. FIRESTORE (web/src/firebase.js)</text>
+
+          <g filter="url(#ds)">
+            <rect x="331" y="65" width="288" height="72" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+            <text x="345" y="86" font-size="12" font-weight="700" fill="#b45309">loadGrantsFromFirestore()</text>
+            <text x="345" y="104" font-size="11" fill="#334155">Reads <tspan font-weight="600">grants</tspan> collection</text>
+            <text x="345" y="121" font-size="10.5" fill="#64748b">Seeds INITIAL_GRANTS ($800K) if empty</text>
+          </g>
+
+          <g filter="url(#ds)">
+            <rect x="331" y="148" width="288" height="68" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+            <text x="345" y="169" font-size="12" font-weight="700" fill="#b45309">loadTractOverridesFromFirestore()</text>
+            <text x="345" y="187" font-size="11" fill="#334155">Reads <tspan font-weight="600">tracts</tspan> collection</text>
+            <text x="345" y="203" font-size="10.5" fill="#64748b">Splits into overrides{} &amp; customTracts[]</text>
+          </g>
+
+          <!-- ZONE 3: CLOUD RUN API -->
+          <rect x="315" y="250" width="525" height="285" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="331" y="274" font-size="11.5" font-weight="800" fill="#1d4ed8" letter-spacing="0.05em">2B. CLOUD RUN ADK API (hero16-agent-...run.app)</text>
+
+          <!-- /api/tracts LIVE -->
+          <g filter="url(#ds)">
+            <rect x="331" y="290" width="245" height="112" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+            <rect x="331" y="290" width="245" height="26" rx="10" fill="#059669"/>
+            <rect x="331" y="304" width="245" height="12" fill="#059669"/>
+            <text x="343" y="308" font-size="11.5" font-weight="700" fill="#ffffff">GET /api/tracts?state=NY&amp;limit=12</text>
+            <text x="343" y="335" font-size="11" font-weight="700" fill="#047857">&#x2713; LIVE (200 OK)</text>
+            <text x="343" y="353" font-size="10.5" fill="#334155">Replaces INITIAL_TRACTS with</text>
+            <text x="343" y="369" font-size="10.5" fill="#334155">live BigQuery + ML.EXPLAIN_PREDICT</text>
+            <text x="343" y="388" font-size="10" fill="#64748b">tractsLive = true &#xB7; model: checkup_gap</text>
+          </g>
+
+          <!-- /api/facilities 404 -->
+          <g filter="url(#ds)">
+            <rect x="588" y="290" width="236" height="112" rx="10" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+            <rect x="588" y="290" width="236" height="26" rx="10" fill="#e11d48"/>
+            <rect x="588" y="304" width="236" height="12" fill="#e11d48"/>
+            <text x="600" y="308" font-size="11.5" font-weight="700" fill="#ffffff">GET /api/facilities?state=NY</text>
+            <text x="600" y="335" font-size="11" font-weight="700" fill="#be123c">&#x2717; 404 Not Found (Deployed)</text>
+            <text x="600" y="353" font-size="10.5" fill="#334155">Route exists in local agent/server.py</text>
+            <text x="600" y="369" font-size="10.5" fill="#334155">but Cloud Run needs redeploy.</text>
+            <text x="600" y="388" font-size="10" fill="#64748b">facilitiesLive = false &#xB7; lists stay []</text>
+          </g>
+
+          <!-- /api/agent/chat & lookup -->
+          <g filter="url(#ds)">
+            <rect x="331" y="416" width="493" height="102" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+            <text x="345" y="438" font-size="12" font-weight="700" fill="#1d4ed8">On-Demand Interactive Endpoints</text>
+            <text x="345" y="458" font-size="11" fill="#334155">&#x2022; <tspan font-weight="600">POST /api/agent/chat</tspan> (SSE) &#x2192; Live ADK agent in CoordinatorChat (fallback: local reply)</text>
+            <text x="345" y="477" font-size="11" fill="#334155">&#x2022; <tspan font-weight="600">POST /api/hospitals/lookup</tspan> &#x2192; "+ Closed Hospital" modal BigQuery lookup + Firestore save</text>
+            <text x="345" y="497" font-size="10.5" fill="#e11d48">&#x2022; Note: MapView per-tract chat still calls local generateContextualAnswer() mock</text>
+          </g>
+
+          <!-- ZONE 4: BIGQUERY -->
+          <rect x="865" y="250" width="315" height="285" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="881" y="274" font-size="11.5" font-weight="800" fill="#047857" letter-spacing="0.05em">3. BIGQUERY + BQML</text>
+
+          <g filter="url(#ds)">
+            <rect x="881" y="295" width="283" height="104" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+            <text x="895" y="317" font-size="12" font-weight="700" fill="#047857">checkup_gap_model</text>
+            <text x="895" y="336" font-size="11" fill="#334155">ML.EXPLAIN_PREDICT top 3 drivers</text>
+            <text x="895" y="354" font-size="10.5" fill="#475569">+ acs_income_and_device_ownership</text>
+            <text x="895" y="371" font-size="10.5" fill="#475569">+ cdc_tract_health_utilization</text>
+            <text x="895" y="388" font-size="10.5" font-weight="600" fill="#059669">Serving live NY tracts</text>
+          </g>
+
+          <g filter="url(#ds)">
+            <rect x="881" y="416" width="283" height="102" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+            <text x="895" y="438" font-size="12" font-weight="700" fill="#047857">Facilities Tables (Pending)</text>
+            <text x="895" y="458" font-size="11" fill="#334155">&#x2022; active_health_facilities_registry</text>
+            <text x="895" y="476" font-size="11" fill="#334155">&#x2022; historical_facility_closures_10yr</text>
+            <text x="895" y="496" font-size="10.5" fill="#64748b">Awaiting Cloud Run redeploy for /api/facilities</text>
+          </g>
+
+          <!-- FLOW ARROWS -->
+          <!-- useEffect -> Firestore -->
+          <path d="M 269 235 C 295 235, 295 101, 326 101" stroke="#d97706" stroke-width="2" fill="none" marker-end="url(#wf-amber)"/>
+          <path d="M 269 250 C 295 250, 295 182, 326 182" stroke="#d97706" stroke-width="2" fill="none" marker-end="url(#wf-amber)"/>
+
+          <!-- useEffect -> /api/tracts & /api/facilities -->
+          <path d="M 269 275 C 298 275, 298 340, 326 340" stroke="#059669" stroke-width="2.2" fill="none" marker-end="url(#wf-emerald)"/>
+          <path d="M 269 290 C 310 290, 560 278, 584 315" stroke="#e11d48" stroke-width="2" stroke-dasharray="5 3" fill="none" marker-end="url(#wf-rose)"/>
+
+          <!-- Merge arrow back to 3. Merge & Render Views -->
+          <path d="M 331 380 C 300 380, 298 405, 274 405" stroke="#6366f1" stroke-width="2.2" fill="none" marker-end="url(#wf-indigo)"/>
+
+          <!-- Cloud Run <-> BigQuery -->
+          <path d="M 576 346 L 876 346" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#wf-emerald)"/>
+          <path d="M 824 358 L 876 452" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#wf-rose)"/>
+
+          <!-- Interactive Chat arrow -->
+          <path d="M 269 470 L 326 470" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#wf-blue)"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 5. INTERVENTION TIERS, GUARDRAILS & REPO LAYOUT                       -->
   <!-- ===================================================================== -->
   <section class="card" data-section="specs">
     <div class="card-header">
@@ -966,7 +1149,7 @@
   });
 
   // SVG Zoom
-  const zoomLevels = { 'svg-system': 1, 'svg-component': 1, 'svg-arch': 1 };
+  const zoomLevels = { 'svg-system': 1, 'svg-component': 1, 'svg-arch': 1, 'svg-webflow': 1 };
   function zoomSvg(id, delta) {
     zoomLevels[id] = delta === 0 ? 1 : Math.min(2, Math.max(0.6, (zoomLevels[id] || 1) + delta));
     const stage = document.getElementById('stage-' + id);
