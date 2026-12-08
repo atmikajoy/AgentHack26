@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Telehealth Access Equity — Agent Layer Design</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-subtle: #64748b;
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+
+    /* Semantic layer palette */
+    --c-ui: #6366f1;        /* Indigo: User & UI */
+    --c-ui-bg: #eef2ff;
+    --c-agent: #2563eb;     /* Blue: ADK Agent & Gemini */
+    --c-agent-bg: #eff6ff;
+    --c-mcp: #0d9488;       /* Teal: Google-Managed MCP */
+    --c-mcp-bg: #f0fdfa;
+    --c-tool: #d97706;      /* Amber: Custom Tool & Tier Engine */
+    --c-tool-bg: #fffbeb;
+    --c-bq: #059669;        /* Emerald: BigQuery & BQML */
+    --c-bq-bg: #ecfdf5;
+    --c-audit: #e11d48;     /* Rose: Equity Audit & Guardrails */
+    --c-audit-bg: #fff1f2;
+    --c-ops: #64748b;       /* Slate: IAM / Ops / Ingestion */
+    --c-ops-bg: #f8fafc;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #273549;
+    --text: #f1f5f9;
+    --text-muted: #cbd5e1;
+    --text-subtle: #94a3b8;
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+
+    --c-ui-bg: #1e1b4b;
+    --c-agent-bg: #172554;
+    --c-mcp-bg: #042f2e;
+    --c-tool-bg: #451a03;
+    --c-bq-bg: #022c22;
+    --c-audit-bg: #4c0519;
+    --c-ops-bg: #1e293b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .header-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #0d9488);
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    display: grid;
+    place-items: center;
+    letter-spacing: -0.5px;
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { font-size: 12px; color: var(--text-subtle); }
+
+  .nav-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    padding: 6px 13px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { border-color: var(--c-agent); color: var(--text); }
+  .tab-btn.active {
+    background: var(--c-agent);
+    border-color: var(--c-agent);
+    color: #ffffff;
+  }
+  .theme-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Main layout */
+  main {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* Legend Strip */
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 12px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .legend-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-subtle);
+    margin-right: 4px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Section Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card.hidden { display: none; }
+  .card-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-pill {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--c-agent-bg);
+    color: var(--c-agent);
+    border: 1px solid var(--c-agent);
+  }
+  .card-desc {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .diagram-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .action-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .action-btn:hover { border-color: var(--c-agent); }
+
+  .svg-viewport {
+    width: 100%;
+    overflow-x: auto;
+    padding: 20px;
+    background: var(--surface);
+  }
+  .svg-stage {
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+    display: inline-block;
+    min-width: 100%;
+  }
+  svg.diagram {
+    width: 100%;
+    min-width: 1020px;
+    height: auto;
+    display: block;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  /* Specs & Guardrails Grid */
+  .specs-grid {
+    padding: 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .tier-box {
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-left: 4px solid var(--c-agent);
+  }
+  .tier-box.rose { border-left-color: var(--c-audit); }
+  .tier-box.amber { border-left-color: var(--c-tool); }
+  .tier-box.teal { border-left-color: var(--c-mcp); }
+  .tier-box.emerald { border-left-color: var(--c-bq); }
+  .tier-box h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .tier-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .tier-box p { font-size: 13px; color: var(--text-muted); }
+
+  .guardrails-list {
+    padding: 0 24px 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .guard-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--c-audit-bg);
+    border: 1px solid rgba(225, 29, 72, 0.25);
+  }
+  .guard-item strong { color: var(--c-audit); font-size: 13.5px; display: block; margin-bottom: 4px; }
+  .guard-item span { font-size: 12.8px; color: var(--text-muted); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(100, 116, 139, 0.14);
+  }
+
+  .tree-wrap {
+    padding: 0 24px 24px;
+  }
+  pre.tree {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 18px 20px;
+    border-radius: 12px;
+    font-size: 12.8px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .tree .c { color: #94a3b8; }
+  .tree .f { color: #38bdf8; }
+  .tree .d { color: #fbbf24; font-weight: 700; }
+
+  footer {
+    text-align: center;
+    padding: 18px 24px 36px;
+    font-size: 12.5px;
+    color: var(--text-subtle);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-badge">A4I</div>
+      <div>
+        <h1>Telehealth Access Equity — Agent Layer Design</h1>
+        <p>Python ADK &middot; Gemini &middot; BigQuery ML (CREATE MODEL + ML.EXPLAIN_PREDICT) &middot; Google-Managed MCP &middot; Custom Attribution Tool</p>
+      </div>
+    </div>
+    <div class="nav-controls">
+      <button class="tab-btn active" data-view="all">All Views</button>
+      <button class="tab-btn" data-view="system">1. System</button>
+      <button class="tab-btn" data-view="component">2. Component</button>
+      <button class="tab-btn" data-view="architecture">3. Architecture</button>
+      <button class="tab-btn" data-view="specs">4. Tiers &amp; Guardrails</button>
+      <button class="theme-btn" id="themeToggle" title="Toggle light/dark mode">Dark Mode</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Color Legend -->
+  <div class="legend-bar">
+    <span class="legend-title">Color Key</span>
+    <span class="legend-item"><span class="swatch" style="background:#6366f1"></span>Planner &amp; Presentation UI</span>
+    <span class="legend-item"><span class="swatch" style="background:#2563eb"></span>Python ADK Agent &amp; Gemini</span>
+    <span class="legend-item"><span class="swatch" style="background:#0d9488"></span>Google-Managed MCP Server</span>
+    <span class="legend-item"><span class="swatch" style="background:#d97706"></span>Custom Tool &amp; Tier Classifier</span>
+    <span class="legend-item"><span class="swatch" style="background:#059669"></span>BigQuery Data &amp; BQML</span>
+    <span class="legend-item"><span class="swatch" style="background:#e11d48"></span>Equity Audit &amp; Policy Output</span>
+    <span class="legend-item"><span class="swatch" style="background:#64748b"></span>IAM, Ingestion &amp; Observability</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. SYSTEM DIAGRAM                                                     -->
+  <!-- ===================================================================== -->
+  <section class="card" data-section="system">
+    <div class="card-header">
+      <div>
+        <h2><span class="step-pill">Diagram 1</span> System Diagram — End-to-End Context &amp; Data Flow</h2>
+        <p class="card-desc">Shows how a state broadband or rural-health planner queries the ADK agent, how Gemini orchestrates both Google-managed MCP and the custom ML.EXPLAIN_PREDICT tool, and how audited grant plans are produced.</p>
+      </div>
+      <div class="diagram-actions">
+        <button class="action-btn" onclick="zoomSvg('svg-system', -0.15)">-</button>
+        <button class="action-btn" onclick="zoomSvg('svg-system', 0)">100%</button>
+        <button class="action-btn" onclick="zoomSvg('svg-system', 0.15)">+</button>
+        <button class="action-btn" onclick="downloadSvg('svg-system', 'system-diagram.svg')">Download SVG</button>
+      </div>
+    </div>
+    <div class="svg-viewport">
+      <div class="svg-stage" id="stage-svg-system">
+        <svg id="svg-system" class="diagram" viewBox="0 0 1200 540" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+            </marker>
+            <marker id="arr-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+            </marker>
+            <marker id="arr-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+            </marker>
+            <filter id="ds" x="-5%" y="-5%" width="110%" height="115%">
+              <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.08"/>
+            </filter>
+          </defs>
+
+          <!-- Background -->
+          <rect x="0" y="0" width="1200" height="540" rx="12" fill="#f8fafc"/>
+
+          <!-- ZONE 1: Planner & UI -->
+          <rect x="20" y="30" width="210" height="480" rx="14" fill="#eef2ff" stroke="#6366f1" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="36" y="56" font-size="12" font-weight="800" fill="#4338ca" letter-spacing="0.05em">USER &amp; PRESENTATION</text>
+
+          <rect x="38" y="84" width="174" height="92" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="2" filter="url(#ds)"/>
+          <text x="125" y="114" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e1b4b">State Planner</text>
+          <text x="125" y="135" text-anchor="middle" font-size="11.5" fill="#475569">Broadband / Rural Health</text>
+          <text x="125" y="152" text-anchor="middle" font-size="11.5" fill="#475569">Budget &amp; Grant Scenarios</text>
+
+          <rect x="38" y="220" width="174" height="106" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="2" filter="url(#ds)"/>
+          <text x="125" y="250" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e1b4b">Planner Interface</text>
+          <text x="125" y="271" text-anchor="middle" font-size="11.5" fill="#475569">ADK Web / Custom UI</text>
+          <text x="125" y="288" text-anchor="middle" font-size="11.5" fill="#475569">or Gemini Enterprise</text>
+          <text x="125" y="308" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6366f1">Multi-Turn Chat &amp; Tables</text>
+
+          <rect x="38" y="372" width="174" height="114" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2" filter="url(#ds)"/>
+          <text x="125" y="400" text-anchor="middle" font-size="13" font-weight="700" fill="#881337">Allocation Plan Output</text>
+          <text x="125" y="420" text-anchor="middle" font-size="11" fill="#475569">&bull; Ranked Priority Tracts</text>
+          <text x="125" y="437" text-anchor="middle" font-size="11" fill="#475569">&bull; Top-3 Barrier Drivers</text>
+          <text x="125" y="454" text-anchor="middle" font-size="11" fill="#475569">&bull; Matched Intervention</text>
+          <text x="125" y="471" text-anchor="middle" font-size="11" fill="#e11d48" font-weight="600">&bull; Equity Audit + Memo</text>
+
+          <!-- ZONE 2: Python ADK Agent Layer -->
+          <rect x="268" y="30" width="320" height="480" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="286" y="56" font-size="12" font-weight="800" fill="#1d4ed8" letter-spacing="0.05em">PYTHON ADK AGENT LAYER (agent/)</text>
+
+          <rect x="290" y="84" width="276" height="92" rx="10" fill="#2563eb" filter="url(#ds)"/>
+          <text x="428" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Gemini Reasoning Engine</text>
+          <text x="428" y="135" text-anchor="middle" font-size="11.5" fill="#dbeafe">Tool Orchestration &middot; Constraint Reasoning</text>
+          <text x="428" y="153" text-anchor="middle" font-size="11.5" fill="#dbeafe">Provenance Disclaimers &middot; Memo Synthesis</text>
+
+          <rect x="290" y="210" width="276" height="92" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2.2" filter="url(#ds)"/>
+          <text x="428" y="240" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">ADK Root Agent Orchestrator</text>
+          <text x="428" y="261" text-anchor="middle" font-size="11.5" fill="#475569">Session State &middot; Budget Caps &middot; Guardrails</text>
+          <text x="428" y="279" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">Routes SQL via MCP &amp; ML via Custom Tool</text>
+
+          <rect x="290" y="336" width="132" height="150" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" filter="url(#ds)"/>
+          <text x="356" y="365" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">MCP Client</text>
+          <text x="356" y="384" text-anchor="middle" font-size="11" fill="#475569">Schema Discovery</text>
+          <text x="356" y="401" text-anchor="middle" font-size="11" fill="#475569">Ad-Hoc Tract SQL</text>
+          <text x="356" y="418" text-anchor="middle" font-size="11" fill="#475569">Active FQHCs</text>
+          <text x="356" y="435" text-anchor="middle" font-size="11" fill="#475569">Equity Audit SQL</text>
+          <text x="356" y="464" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0d9488">Read-Only MCP</text>
+
+          <rect x="434" y="336" width="132" height="150" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2" filter="url(#ds)"/>
+          <text x="500" y="363" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">Custom Tool</text>
+          <text x="500" y="382" text-anchor="middle" font-size="11" fill="#475569">ML.EXPLAIN_</text>
+          <text x="500" y="397" text-anchor="middle" font-size="11" fill="#475569">PREDICT Caller</text>
+          <text x="500" y="416" text-anchor="middle" font-size="11" fill="#475569">+ ST_DISTANCE</text>
+          <text x="500" y="435" text-anchor="middle" font-size="11" fill="#475569">Deterministic</text>
+          <text x="500" y="451" text-anchor="middle" font-size="11" fill="#475569">Tier Classifier</text>
+          <text x="500" y="472" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">Required Custom</text>
+
+          <!-- ZONE 3: Google-Managed MCP Server -->
+          <rect x="626" y="30" width="214" height="225" rx="14" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="642" y="56" font-size="11.5" font-weight="800" fill="#0f766e" letter-spacing="0.04em">GOOGLE-MANAGED MCP</text>
+
+          <rect x="644" y="80" width="178" height="154" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="2" filter="url(#ds)"/>
+          <text x="733" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#134e4a">BigQuery MCP Server</text>
+          <text x="733" y="130" text-anchor="middle" font-size="11.5" fill="#0d9488" font-weight="600">or MCP Toolbox</text>
+          <text x="733" y="154" text-anchor="middle" font-size="11" fill="#475569">&bull; Built-in BQ MCP</text>
+          <text x="733" y="172" text-anchor="middle" font-size="11" fill="#475569">&bull; Parameterized SQL</text>
+          <text x="733" y="190" text-anchor="middle" font-size="11" fill="#475569">&bull; IAM-Authenticated</text>
+          <text x="733" y="212" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">Managed Tool Layer</text>
+
+          <!-- ZONE 3B: Intervention Policy Engine Highlight -->
+          <rect x="626" y="285" width="214" height="225" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="642" y="311" font-size="11.5" font-weight="800" fill="#b45309" letter-spacing="0.04em">INTERVENTION TIERS</text>
+
+          <rect x="644" y="330" width="178" height="36" rx="7" fill="#ffffff" stroke="#e11d48" stroke-width="1.6"/>
+          <text x="733" y="353" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">1. Mobile Clinic Van</text>
+
+          <rect x="644" y="374" width="178" height="36" rx="7" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+          <text x="733" y="397" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">2. Wireline Subsidy</text>
+
+          <rect x="644" y="418" width="178" height="36" rx="7" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
+          <text x="733" y="441" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">3. Cellular Tablet Kit</text>
+
+          <rect x="644" y="462" width="178" height="36" rx="7" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="733" y="485" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e40af">4. Telehealth Kiosk</text>
+
+          <!-- ZONE 4: BigQuery & BQML -->
+          <rect x="878" y="30" width="302" height="480" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="896" y="56" font-size="12" font-weight="800" fill="#047857" letter-spacing="0.05em">BIGQUERY &amp; BQML (a4i_telehealth)</text>
+
+          <rect x="896" y="80" width="266" height="146" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2" filter="url(#ds)"/>
+          <text x="1029" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="#064e3b">5 Pre-Staged Tables</text>
+          <text x="912" y="128" font-size="11" fill="#334155">1. cdc_tract_health_utilization (Empirical)</text>
+          <text x="912" y="146" font-size="11" fill="#334155">2. acs_income_and_device_ownership</text>
+          <text x="912" y="164" font-size="11" fill="#334155">3. fcc_broadband_coverage (Modeled)</text>
+          <text x="912" y="182" font-size="11" fill="#334155">4. active_health_facilities_registry</text>
+          <text x="912" y="200" font-size="11" fill="#334155">5. historical_facility_closures_10yr</text>
+
+          <rect x="896" y="250" width="266" height="114" rx="10" fill="#059669" filter="url(#ds)"/>
+          <text x="1029" y="278" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">BigQuery ML Differentiator</text>
+          <text x="1029" y="299" text-anchor="middle" font-size="11.5" fill="#d1fae5">CREATE MODEL (Leakage &amp; Race-Free)</text>
+          <text x="1029" y="318" text-anchor="middle" font-size="11.5" fill="#d1fae5">ML.EXPLAIN_PREDICT (top_k_features)</text>
+          <text x="1029" y="337" text-anchor="middle" font-size="11.5" fill="#d1fae5">ML.EVALUATE (Honest R2 &lt; 1.0)</text>
+
+          <rect x="896" y="388" width="266" height="98" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2" filter="url(#ds)"/>
+          <text x="1029" y="416" text-anchor="middle" font-size="13" font-weight="700" fill="#881337">Spatial &amp; Post-Output Audit</text>
+          <text x="1029" y="437" text-anchor="middle" font-size="11.5" fill="#475569">ST_DISTANCE to FQHCs &amp; Closures</text>
+          <text x="1029" y="456" text-anchor="middle" font-size="11.5" fill="#e11d48" font-weight="600">audit_* Joined Strictly Post-Prediction</text>
+
+          <!-- ARROWS -->
+          <!-- Planner <-> UI -->
+          <line x1="125" y1="176" x2="125" y2="218" stroke="#6366f1" stroke-width="2" marker-end="url(#arr-indigo)" marker-start="url(#arr-indigo)"/>
+          <!-- UI <-> ADK Orchestrator -->
+          <line x1="212" y1="262" x2="288" y2="262" stroke="#6366f1" stroke-width="2.2" marker-end="url(#arr-indigo)" marker-start="url(#arr-indigo)"/>
+          <!-- Gemini <-> Orchestrator -->
+          <line x1="428" y1="176" x2="428" y2="208" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arr-blue)" marker-start="url(#arr-blue)"/>
+          <!-- Orchestrator -> MCP Client & Custom Tool -->
+          <line x1="356" y1="302" x2="356" y2="334" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+          <line x1="500" y1="302" x2="500" y2="334" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+          <!-- MCP Client <-> Managed MCP -->
+          <path d="M 356 486 L 356 502 L 606 502 L 606 155 L 642 155" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+          <!-- Managed MCP -> 5 Tables -->
+          <line x1="822" y1="155" x2="894" y2="155" stroke="#0d9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+          <!-- Custom Tool -> Intervention Tiers -->
+          <line x1="566" y1="412" x2="624" y2="412" stroke="#d97706" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+          <!-- Custom Tool -> BQML -->
+          <path d="M 566 368 L 606 368 L 606 270 L 894 270" fill="none" stroke="#d97706" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+          <!-- Tables -> BQML -->
+          <line x1="1029" y1="226" x2="1029" y2="248" stroke="#059669" stroke-width="2" marker-end="url(#arr-emerald)"/>
+          <!-- BQML -> Audit -->
+          <line x1="1029" y1="364" x2="1029" y2="386" stroke="#e11d48" stroke-width="2" marker-end="url(#arr-rose)"/>
+          <!-- Orchestrator -> Output Plan -->
+          <path d="M 290 285 L 250 285 L 250 429 L 214 429" fill="none" stroke="#e11d48" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. COMPONENT DIAGRAM                                                  -->
+  <!-- ===================================================================== -->
+  <section class="card" data-section="component">
+    <div class="card-header">
+      <div>
+        <h2><span class="step-pill">Diagram 2</span> Component Diagram — Internal Structure of <code>agent/</code></h2>
+        <p class="card-desc">Separates LLM reasoning (Gemini + prompts) from deterministic policy logic (tier classification, anti-leakage SQL, and post-output Equity Audit) inside the Python ADK package.</p>
+      </div>
+      <div class="diagram-actions">
+        <button class="action-btn" onclick="zoomSvg('svg-component', -0.15)">-</button>
+        <button class="action-btn" onclick="zoomSvg('svg-component', 0)">100%</button>
+        <button class="action-btn" onclick="zoomSvg('svg-component', 0.15)">+</button>
+        <button class="action-btn" onclick="downloadSvg('svg-component', 'component-diagram.svg')">Download SVG</button>
+      </div>
+    </div>
+    <div class="svg-viewport">
+      <div class="svg-stage" id="stage-svg-component">
+        <svg id="svg-component" class="diagram" viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="c-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+            <marker id="c-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/></marker>
+            <marker id="c-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>
+            <marker id="c-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>
+            <marker id="c-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/></marker>
+            <filter id="ds2" x="-5%" y="-5%" width="110%" height="115%">
+              <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.08"/>
+            </filter>
+          </defs>
+
+          <rect x="0" y="0" width="1200" height="600" rx="12" fill="#f8fafc"/>
+
+          <!-- Outer Package: agent/ -->
+          <rect x="20" y="20" width="760" height="560" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="7 4"/>
+          <text x="40" y="48" font-size="13" font-weight="800" fill="#1d4ed8" letter-spacing="0.05em">PYTHON ADK PACKAGE: agent/</text>
+
+          <!-- Top Row: Core Agent -->
+          <rect x="44" y="68" width="220" height="96" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8" filter="url(#ds2)"/>
+          <text x="154" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">prompts.py</text>
+          <text x="154" y="116" text-anchor="middle" font-size="11" fill="#475569">System Instructions</text>
+          <text x="154" y="133" text-anchor="middle" font-size="11" fill="#475569">Empirical vs. Modeled Rules</text>
+          <text x="154" y="150" text-anchor="middle" font-size="11" fill="#475569">Grant Memo Template</text>
+
+          <rect x="292" y="68" width="240" height="96" rx="10" fill="#2563eb" filter="url(#ds2)"/>
+          <text x="412" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">agent.py (root_agent)</text>
+          <text x="412" y="119" text-anchor="middle" font-size="11.5" fill="#dbeafe">google.adk.agents.LlmAgent</text>
+          <text x="412" y="138" text-anchor="middle" font-size="11.5" fill="#dbeafe">Model: gemini-2.5-pro / flash</text>
+
+          <rect x="560" y="68" width="196" height="96" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.8" filter="url(#ds2)"/>
+          <text x="658" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">config.py</text>
+          <text x="658" y="116" text-anchor="middle" font-size="11" fill="#475569">GCP_PROJECT</text>
+          <text x="658" y="133" text-anchor="middle" font-size="11" fill="#475569">DATASET=a4i_telehealth</text>
+          <text x="658" y="150" text-anchor="middle" font-size="11" fill="#475569">STATE_FIPS (STRING)</text>
+
+          <!-- Sub-box: tools/ -->
+          <rect x="44" y="200" width="712" height="236" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+          <text x="62" y="224" font-size="12" font-weight="800" fill="#475569" letter-spacing="0.05em">TOOLS LAYER: agent/tools/</text>
+
+          <!-- Tool 1: MCP Toolset -->
+          <rect x="62" y="242" width="158" height="176" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" filter="url(#ds2)"/>
+          <text x="141" y="268" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">mcp_tools.py</text>
+          <text x="141" y="288" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0d9488">MCPToolset</text>
+          <text x="141" y="312" text-anchor="middle" font-size="11" fill="#475569">&bull; list_tables</text>
+          <text x="141" y="330" text-anchor="middle" font-size="11" fill="#475569">&bull; get_table_schema</text>
+          <text x="141" y="348" text-anchor="middle" font-size="11" fill="#475569">&bull; execute_sql</text>
+          <text x="141" y="366" text-anchor="middle" font-size="11" fill="#475569">&bull; FQHC lookups</text>
+          <text x="141" y="396" text-anchor="middle" font-size="10.5" fill="#0f766e">Managed MCP Client</text>
+
+          <!-- Tool 2: Custom Explain & Predict -->
+          <rect x="236" y="242" width="174" height="176" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.2" filter="url(#ds2)"/>
+          <text x="323" y="268" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">explain_predict.py</text>
+          <text x="323" y="288" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">Custom Function Tool</text>
+          <text x="323" y="312" text-anchor="middle" font-size="11" fill="#475569">&bull; Calls ML.EXPLAIN_</text>
+          <text x="323" y="328" text-anchor="middle" font-size="11" fill="#475569">  PREDICT(top_k=5)</text>
+          <text x="323" y="348" text-anchor="middle" font-size="11" fill="#475569">&bull; Joins ST_DISTANCE</text>
+          <text x="323" y="366" text-anchor="middle" font-size="11" fill="#475569">&bull; Returns ranked</text>
+          <text x="323" y="382" text-anchor="middle" font-size="11" fill="#475569">  tracts + drivers</text>
+
+          <!-- Tool 3: Tier Classifier + Budget -->
+          <rect x="426" y="242" width="154" height="176" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2" filter="url(#ds2)"/>
+          <text x="503" y="268" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">tier_classifier.py</text>
+          <text x="503" y="288" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">Policy Engine</text>
+          <text x="503" y="312" text-anchor="middle" font-size="11" fill="#475569">&bull; Double-jeopardy</text>
+          <text x="503" y="328" text-anchor="middle" font-size="11" fill="#475569">  desert detection</text>
+          <text x="503" y="348" text-anchor="middle" font-size="11" fill="#475569">&bull; 4-tier assignment</text>
+          <text x="503" y="366" text-anchor="middle" font-size="11" fill="#475569">&bull; Budget caps &amp;</text>
+          <text x="503" y="382" text-anchor="middle" font-size="11" fill="#475569">  unit-cost math</text>
+
+          <!-- Tool 4: Equity Audit -->
+          <rect x="596" y="242" width="144" height="176" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2" filter="url(#ds2)"/>
+          <text x="668" y="268" text-anchor="middle" font-size="12.5" font-weight="700" fill="#881337">equity_audit.py</text>
+          <text x="668" y="288" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e11d48">Post-Output Audit</text>
+          <text x="668" y="312" text-anchor="middle" font-size="11" fill="#475569">&bull; Joins audit_*</text>
+          <text x="668" y="330" text-anchor="middle" font-size="11" fill="#475569">&bull; Rural vs. Urban</text>
+          <text x="668" y="348" text-anchor="middle" font-size="11" fill="#475569">&bull; Poverty &amp; 0-car</text>
+          <text x="668" y="366" text-anchor="middle" font-size="11" fill="#475569">&bull; State baseline</text>
+          <text x="668" y="382" text-anchor="middle" font-size="11" fill="#475569">  comparison</text>
+
+          <!-- Bottom Row inside agent/: Data Access Client -->
+          <rect x="236" y="466" width="504" height="90" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2" filter="url(#ds2)"/>
+          <text x="488" y="494" text-anchor="middle" font-size="13.5" font-weight="700" fill="#064e3b">bigquery_client.py (Parameterized BigQuery SDK Runner)</text>
+          <text x="488" y="516" text-anchor="middle" font-size="11.5" fill="#475569">Executes ML.EXPLAIN_PREDICT, ML.EVALUATE, ST_DISTANCE &amp; Post-Output Audit Queries</text>
+          <text x="488" y="536" text-anchor="middle" font-size="11" font-weight="600" fill="#059669">Enforces STRING FIPS parameters &amp; query-cost byte limits</text>
+
+          <!-- RIGHT COLUMN: External Services -->
+          <!-- Managed MCP Server -->
+          <rect x="816" y="20" width="364" height="164" rx="14" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="836" y="48" font-size="12" font-weight="800" fill="#0f766e" letter-spacing="0.05em">GOOGLE-MANAGED MCP SERVER</text>
+
+          <rect x="836" y="68" width="324" height="96" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="2" filter="url(#ds2)"/>
+          <text x="998" y="96" text-anchor="middle" font-size="13.5" font-weight="700" fill="#134e4a">BigQuery Built-in MCP / MCP Toolbox</text>
+          <text x="998" y="118" text-anchor="middle" font-size="11.5" fill="#475569">Exposes read-only schema &amp; SQL tools over HTTP/SSE</text>
+          <text x="998" y="138" text-anchor="middle" font-size="11" font-weight="600" fill="#0d9488">Cloud Run (--min-instances=1) or Native BQ Endpoint</text>
+
+          <!-- BigQuery Views & Models -->
+          <rect x="816" y="210" width="364" height="370" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="836" y="238" font-size="12" font-weight="800" fill="#047857" letter-spacing="0.05em">BIGQUERY VIEWS &amp; BQML (a4i_telehealth)</text>
+
+          <rect x="836" y="256" width="324" height="68" rx="9" fill="#ffffff" stroke="#059669" stroke-width="1.8" filter="url(#ds2)"/>
+          <text x="998" y="282" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">v_tract_training_features</text>
+          <text x="998" y="302" text-anchor="middle" font-size="11" fill="#475569">Drops checkup_pct, state_mean, audit_*, dup BSL</text>
+
+          <rect x="836" y="340" width="324" height="72" rx="9" fill="#059669" filter="url(#ds2)"/>
+          <text x="998" y="367" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">bqml_checkup_gap_model</text>
+          <text x="998" y="388" text-anchor="middle" font-size="11" fill="#d1fae5">LINEAR_REG / BOOSTED_TREE (GLOBAL_EXPLAIN=TRUE)</text>
+
+          <rect x="836" y="428" width="324" height="62" rx="9" fill="#ffffff" stroke="#059669" stroke-width="1.8" filter="url(#ds2)"/>
+          <text x="998" y="453" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">v_tract_spatial_access</text>
+          <text x="998" y="473" text-anchor="middle" font-size="11" fill="#475569">ST_DISTANCE to FQHCs &amp; 10-yr Closures</text>
+
+          <rect x="836" y="506" width="324" height="56" rx="9" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8"/>
+          <text x="998" y="530" text-anchor="middle" font-size="12" font-weight="700" fill="#881337">5 Base Tables (incl. audit_* for Post-Output Audit)</text>
+          <text x="998" y="548" text-anchor="middle" font-size="10.5" fill="#475569">CDC PLACES &middot; ACS &middot; FCC &middot; CMS NPPES &middot; Closures</text>
+
+          <!-- CONNECTORS -->
+          <!-- prompts & config -> root_agent -->
+          <line x1="264" y1="116" x2="290" y2="116" stroke="#2563eb" stroke-width="2" marker-end="url(#c-blue)"/>
+          <line x1="560" y1="116" x2="534" y2="116" stroke="#2563eb" stroke-width="2" marker-end="url(#c-blue)"/>
+          <!-- root_agent -> tools -->
+          <path d="M 412 164 L 412 184 L 141 184 L 141 240" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#c-teal)"/>
+          <path d="M 412 164 L 412 184 L 323 184 L 323 240" fill="none" stroke="#d97706" stroke-width="2.2" marker-end="url(#c-amber)"/>
+          <path d="M 412 164 L 412 184 L 668 184 L 668 240" fill="none" stroke="#e11d48" stroke-width="2" marker-end="url(#c-rose)"/>
+          <!-- explain_predict -> tier_classifier -->
+          <line x1="410" y1="330" x2="424" y2="330" stroke="#d97706" stroke-width="2.2" marker-end="url(#c-amber)"/>
+          <!-- explain_predict & equity_audit -> bigquery_client -->
+          <line x1="323" y1="418" x2="323" y2="464" stroke="#059669" stroke-width="2" marker-end="url(#c-emerald)"/>
+          <line x1="668" y1="418" x2="668" y2="464" stroke="#e11d48" stroke-width="2" marker-end="url(#c-rose)"/>
+          <!-- mcp_tools -> Managed MCP -->
+          <path d="M 141 418 L 141 564 L 796 564 L 796 116 L 834 116" fill="none" stroke="#0d9488" stroke-width="2.2" marker-end="url(#c-teal)"/>
+          <!-- Managed MCP -> BigQuery -->
+          <line x1="998" y1="164" x2="998" y2="254" stroke="#0d9488" stroke-width="2" marker-end="url(#c-teal)"/>
+          <!-- bigquery_client -> BQML & Spatial -->
+          <path d="M 740 500 L 806 500 L 806 376 L 834 376" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#c-emerald)"/>
+          <path d="M 740 520 L 810 520 L 810 459 L 834 459" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#c-emerald)"/>
+          <path d="M 740 538 L 834 538" fill="none" stroke="#e11d48" stroke-width="1.8" marker-end="url(#c-rose)"/>
+          <!-- Feature view -> Model -->
+          <line x1="998" y1="324" x2="998" y2="338" stroke="#059669" stroke-width="2" marker-end="url(#c-emerald)"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. ARCHITECTURE DIAGRAM                                               -->
+  <!-- ===================================================================== -->
+  <section class="card" data-section="architecture">
+    <div class="card-header">
+      <div>
+        <h2><span class="step-pill">Diagram 3</span> Cloud Architecture Diagram — Google Cloud Deployment Topology</h2>
+        <p class="card-desc">Illustrates the Google Cloud runtime boundaries: serving the ADK agent on Cloud Run or Vertex AI Agent Engine, connecting to Vertex AI Gemini, Managed MCP / MCP Toolbox, and BigQuery ML under least-privilege IAM.</p>
+      </div>
+      <div class="diagram-actions">
+        <button class="action-btn" onclick="zoomSvg('svg-arch', -0.15)">-</button>
+        <button class="action-btn" onclick="zoomSvg('svg-arch', 0)">100%</button>
+        <button class="action-btn" onclick="zoomSvg('svg-arch', 0.15)">+</button>
+        <button class="action-btn" onclick="downloadSvg('svg-arch', 'architecture-diagram.svg')">Download SVG</button>
+      </div>
+    </div>
+    <div class="svg-viewport">
+      <div class="svg-stage" id="stage-svg-arch">
+        <svg id="svg-arch" class="diagram" viewBox="0 0 1200 660" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/></marker>
+            <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+            <marker id="a-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/></marker>
+            <marker id="a-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>
+            <marker id="a-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker>
+            <filter id="ds3" x="-5%" y="-5%" width="110%" height="115%">
+              <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.08"/>
+            </filter>
+          </defs>
+
+          <rect x="0" y="0" width="1200" height="660" rx="12" fill="#f8fafc"/>
+
+          <!-- Google Cloud Project Boundary -->
+          <rect x="210" y="18" width="970" height="624" rx="16" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="210" y="18" width="970" height="36" rx="16" fill="#1e293b"/>
+          <rect x="210" y="38" width="970" height="16" fill="#1e293b"/>
+          <text x="232" y="42" font-size="12.5" font-weight="800" fill="#f8fafc" letter-spacing="0.06em">GOOGLE CLOUD PROJECT (SHARED TEAM ENVIRONMENT)</text>
+
+          <!-- CLIENT TIER (Left outside GCP) -->
+          <rect x="20" y="120" width="164" height="210" rx="14" fill="#eef2ff" stroke="#6366f1" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="36" y="146" font-size="11.5" font-weight="800" fill="#4338ca" letter-spacing="0.04em">CLIENT TIER</text>
+
+          <rect x="34" y="164" width="136" height="68" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.8" filter="url(#ds3)"/>
+          <text x="102" y="191" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e1b4b">Planner Browser</text>
+          <text x="102" y="211" text-anchor="middle" font-size="10.5" fill="#475569">HTTPS / TLS 1.3</text>
+
+          <rect x="34" y="248" width="136" height="66" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.8" filter="url(#ds3)"/>
+          <text x="102" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#1e1b4b">UI Options</text>
+          <text x="102" y="294" text-anchor="middle" font-size="10.5" fill="#475569">adk web / Custom / GE</text>
+
+          <!-- SERVING TIER -->
+          <rect x="234" y="72" width="922" height="168" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="254" y="96" font-size="12" font-weight="800" fill="#1d4ed8" letter-spacing="0.05em">SERVING &amp; AI RUNTIME TIER</text>
+
+          <!-- Cloud Run / Agent Engine -->
+          <rect x="254" y="112" width="286" height="108" rx="10" fill="#2563eb" filter="url(#ds3)"/>
+          <text x="397" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Cloud Run / Agent Engine</text>
+          <text x="397" y="161" text-anchor="middle" font-size="11.5" fill="#dbeafe">Python ADK Service Container</text>
+          <text x="397" y="180" text-anchor="middle" font-size="11" fill="#bfdbfe">Hosts root_agent + Custom Tool + Tier Engine</text>
+          <text x="397" y="200" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fef08a">Autoscaling HTTPS Endpoint</text>
+
+          <!-- Vertex AI Gemini -->
+          <rect x="576" y="112" width="256" height="108" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2" filter="url(#ds3)"/>
+          <text x="704" y="140" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">Vertex AI Gemini API</text>
+          <text x="704" y="161" text-anchor="middle" font-size="11.5" fill="#475569">gemini-2.5-pro / gemini-2.5-flash</text>
+          <text x="704" y="180" text-anchor="middle" font-size="11" fill="#475569">Function Calling &amp; Policy Synthesis</text>
+          <text x="704" y="200" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2563eb">Managed Google AI Endpoint</text>
+
+          <!-- MCP Server / Toolbox -->
+          <rect x="866" y="112" width="270" height="108" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2.2" filter="url(#ds3)"/>
+          <text x="1001" y="140" text-anchor="middle" font-size="13.5" font-weight="700" fill="#134e4a">Google-Managed MCP</text>
+          <text x="1001" y="160" text-anchor="middle" font-size="11.5" fill="#0f766e" font-weight="600">BigQuery MCP or MCP Toolbox</text>
+          <text x="1001" y="180" text-anchor="middle" font-size="11" fill="#475569">Cloud Run (--min-instances=1)</text>
+          <text x="1001" y="200" text-anchor="middle" font-size="10.5" fill="#475569">Parameterized SQL &amp; Schema Tools</text>
+
+          <!-- DATA & ML TIER -->
+          <rect x="234" y="264" width="922" height="232" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="254" y="288" font-size="12" font-weight="800" fill="#047857" letter-spacing="0.05em">BIGQUERY DATA &amp; ML TIER (DATASET: a4i_telehealth)</text>
+
+          <!-- 5 Base Tables Sub-box -->
+          <rect x="254" y="304" width="330" height="172" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8" filter="url(#ds3)"/>
+          <text x="419" y="328" text-anchor="middle" font-size="13" font-weight="700" fill="#064e3b">5 Pre-Staged Base Tables</text>
+          <text x="272" y="352" font-size="11" fill="#334155">&bull; cdc_tract_health_utilization (Empirical)</text>
+          <text x="272" y="372" font-size="11" fill="#334155">&bull; acs_income_and_device_ownership (ACS)</text>
+          <text x="272" y="392" font-size="11" fill="#334155">&bull; fcc_broadband_coverage_by_tract (Modeled)</text>
+          <text x="272" y="412" font-size="11" fill="#334155">&bull; active_health_facilities_registry (NPPES)</text>
+          <text x="272" y="432" font-size="11" fill="#334155">&bull; historical_facility_closures_10yr (Sheps)</text>
+          <text x="272" y="458" font-size="10.5" font-weight="700" fill="#e11d48">audit_* columns isolated for post-output audit</text>
+
+          <!-- Feature & Spatial Views -->
+          <rect x="608" y="304" width="246" height="172" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8" filter="url(#ds3)"/>
+          <text x="731" y="328" text-anchor="middle" font-size="13" font-weight="700" fill="#064e3b">Curated SQL Views</text>
+
+          <rect x="622" y="344" width="218" height="54" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+          <text x="731" y="366" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">v_tract_training_features</text>
+          <text x="731" y="384" text-anchor="middle" font-size="10.5" fill="#475569">No leakage &middot; No dup BSL &middot; No audit_*</text>
+
+          <rect x="622" y="410" width="218" height="54" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/>
+          <text x="731" y="432" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">v_tract_spatial_access</text>
+          <text x="731" y="450" text-anchor="middle" font-size="10.5" fill="#475569">ST_DISTANCE to FQHCs &amp; Closures</text>
+
+          <!-- BQML Model Serving -->
+          <rect x="878" y="304" width="258" height="172" rx="10" fill="#059669" filter="url(#ds3)"/>
+          <text x="1007" y="330" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">BigQuery ML Serving</text>
+          <rect x="894" y="346" width="226" height="34" rx="6" fill="#047857"/>
+          <text x="1007" y="368" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ecfdf5">CREATE MODEL (checkup_gap)</text>
+          <rect x="894" y="388" width="226" height="34" rx="6" fill="#047857"/>
+          <text x="1007" y="410" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fef08a">ML.EXPLAIN_PREDICT (Live)</text>
+          <rect x="894" y="430" width="226" height="34" rx="6" fill="#047857"/>
+          <text x="1007" y="452" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ecfdf5">ML.EVALUATE (Honest R2)</text>
+
+          <!-- OPS, IAM & INGESTION TIER -->
+          <rect x="234" y="518" width="922" height="106" rx="14" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="254" y="542" font-size="12" font-weight="800" fill="#334155" letter-spacing="0.05em">INGESTION, IDENTITY &amp; OBSERVABILITY TIER</text>
+
+          <rect x="254" y="554" width="286" height="54" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+          <text x="397" y="576" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Data Lane Ingestion</text>
+          <text x="397" y="595" text-anchor="middle" font-size="10.5" fill="#475569">Colab Enterprise / scripts/load.sh &lt;STATE&gt;</text>
+
+          <rect x="564" y="554" width="286" height="54" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+          <text x="707" y="576" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Least-Privilege Service Account IAM</text>
+          <text x="707" y="595" text-anchor="middle" font-size="10.5" fill="#475569">BQ Job User &middot; BQ Data Viewer &middot; Vertex AI User</text>
+
+          <rect x="874" y="554" width="262" height="54" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+          <text x="1005" y="576" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Cloud Logging &amp; Trace</text>
+          <text x="1005" y="595" text-anchor="middle" font-size="10.5" fill="#475569">Tool Latency &middot; SQL Audit &middot; ADK Traces</text>
+
+          <!-- CONNECTORS -->
+          <!-- Browser -> Cloud Run -->
+          <line x1="170" y1="196" x2="252" y2="166" stroke="#6366f1" stroke-width="2.2" marker-end="url(#a-indigo)" marker-start="url(#a-indigo)"/>
+          <!-- Cloud Run <-> Vertex AI -->
+          <line x1="540" y1="166" x2="574" y2="166" stroke="#2563eb" stroke-width="2.2" marker-end="url(#a-blue)" marker-start="url(#a-blue)"/>
+          <!-- Cloud Run <-> Managed MCP (arch above) -->
+          <path d="M 397 112 L 397 86 L 1001 86 L 1001 110" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#a-teal)"/>
+          <!-- Managed MCP -> Base Tables & Views -->
+          <path d="M 1001 220 L 1001 250 L 731 250 L 731 302" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#a-teal)"/>
+          <!-- Cloud Run -> BQML (Custom Tool) -->
+          <path d="M 397 220 L 397 254 L 1007 254 L 1007 302" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#a-emerald)"/>
+          <!-- Cloud Run -> Base Tables (Post-Output Audit) -->
+          <line x1="350" y1="220" x2="350" y2="302" stroke="#059669" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#a-emerald)"/>
+          <!-- Base Tables -> Views -> BQML -->
+          <line x1="584" y1="390" x2="606" y2="390" stroke="#059669" stroke-width="2" marker-end="url(#a-emerald)"/>
+          <line x1="854" y1="390" x2="876" y2="390" stroke="#059669" stroke-width="2" marker-end="url(#a-emerald)"/>
+          <!-- Ingestion -> Base Tables -->
+          <line x1="397" y1="554" x2="397" y2="478" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#a-slate)"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4. INTERVENTION TIERS, GUARDRAILS & REPO LAYOUT                       -->
+  <!-- ===================================================================== -->
+  <section class="card" data-section="specs">
+    <div class="card-header">
+      <div>
+        <h2><span class="step-pill">Specification</span> Attribution-to-Intervention Matrix, Guardrails &amp; <code>agent/</code> Layout</h2>
+        <p class="card-desc">Deterministic decision rules encoded in <code>tier_classifier.py</code> plus the five non-negotiable modeling and equity guardrails required by the challenge rubric.</p>
+      </div>
+    </div>
+
+    <div class="specs-grid">
+      <div class="tier-box rose">
+        <span class="tier-tag">Tier 1 &middot; Double-Jeopardy Offline Desert</span>
+        <h3>Mobile Clinic Van</h3>
+        <p><strong>Signals:</strong> High positive <code>unserved_bsl_share</code> attribution + high <code>nearest_safety_net_km</code> (or closure &le;25 km) + high <code>no_vehicle_share</code>.<br/><strong>Why:</strong> Tablets fail without signal; physical outreach is required.</p>
+      </div>
+      <div class="tier-box amber">
+        <span class="tier-tag">Tier 2 &middot; Infrastructure Deficit</span>
+        <h3>Wireline Broadband Subsidy</h3>
+        <p><strong>Signals:</strong> Top positive attribution from <code>unserved_bsl_share</code> (&lt;25/3 Mbps unserved BSLs) with moderate clinic proximity.<br/><strong>Why:</strong> Wireline buildout removes the core connectivity bottleneck.</p>
+      </div>
+      <div class="tier-box teal">
+        <span class="tier-tag">Tier 3 &middot; Hardware Deficit</span>
+        <h3>Cellular-Enabled Tablet Kit</h3>
+        <p><strong>Signals:</strong> Top positive attribution from <code>no_device_share</code> and/or <code>cellular_only_share</code> with low <code>unserved_bsl_share</code>.<br/><strong>Why:</strong> Signal exists, but households lack a screen for video visits.</p>
+      </div>
+      <div class="tier-box emerald">
+        <span class="tier-tag">Tier 4 &middot; Shared Anchor Access</span>
+        <h3>Library / FQHC Telehealth Kiosk</h3>
+        <p><strong>Signals:</strong> Moderate connectivity gap + nearby active <code>is_statutory_safety_net_clinic</code> + high <code>poverty_rate</code> / uninsurance.<br/><strong>Why:</strong> High-bandwidth private space at lower per-tract cost.</p>
+      </div>
+    </div>
+
+    <div class="guardrails-list">
+      <div class="guard-item">
+        <strong>1. Zero Target Leakage</strong>
+        <span>Exclude <code>routine_checkup_within_1yr_pct</code> and <code>state_mean_checkup_pct</code> from <code>v_tract_training_features</code>; they algebraically define <code>checkup_gap_pct_pts</code> (bogus R&sup2; = 1.0).</span>
+      </div>
+      <div class="guard-item">
+        <strong>2. Drop Collinear BSL Column</strong>
+        <span><code>unserved_bsl_under_25_3_count</code> equals <code>satellite_only_bsl_count</code> on every row. Include only one so <code>ML.EXPLAIN_PREDICT</code> attributions are not split arbitrarily.</span>
+      </div>
+      <div class="guard-item">
+        <strong>3. Race-Free Training + Mandatory Equity Audit</strong>
+        <span>Exclude all <code>audit_*</code> columns from <code>CREATE MODEL</code>. Join them strictly post-prediction to compare prioritized tracts against state baselines.</span>
+      </div>
+      <div class="guard-item">
+        <strong>4. Preserve Leading-Zero FIPS &amp; Provenance</strong>
+        <span>Keep <code>census_tract_geoid</code> (11 chars) and <code>county_fips</code> (5 chars) as <code>STRING</code> (for <code>AL=01</code>, <code>CA=06</code>). State plainly that CDC/ACS/NPPES are empirical while FCC BSLs are modeled.</span>
+      </div>
+    </div>
+
+    <div class="tree-wrap">
+<pre class="tree"><span class="d">agent/</span>
+├── <span class="f">__init__.py</span>
+├── <span class="f">agent.py</span>                  <span class="c"># ADK root_agent (Gemini + MCP toolset + custom tools)</span>
+├── <span class="f">config.py</span>                 <span class="c"># GCP_PROJECT, BQ_DATASET=a4i_telehealth, TARGET_STATE</span>
+├── <span class="f">prompts.py</span>                <span class="c"># Domain guardrails, data provenance, grant memo template</span>
+├── <span class="d">tools/</span>
+│   ├── <span class="f">mcp_tools.py</span>          <span class="c"># Google-managed BigQuery MCP / MCP Toolbox connector</span>
+│   ├── <span class="f">explain_predict.py</span>    <span class="c"># Custom tool: ML.EXPLAIN_PREDICT + ST_DISTANCE + tiering</span>
+│   ├── <span class="f">tier_classifier.py</span>    <span class="c"># Deterministic attribution + distance -> intervention tier</span>
+│   └── <span class="f">equity_audit.py</span>       <span class="c"># Post-output audit_* comparison vs. state baseline</span>
+├── <span class="d">sql/</span>
+│   ├── <span class="f">01_feature_view.sql</span>   <span class="c"># Leakage-free, collinearity-free, race-free feature view</span>
+│   ├── <span class="f">02_train_model.sql</span>    <span class="c"># CREATE OR REPLACE MODEL (ENABLE_GLOBAL_EXPLAIN=TRUE)</span>
+│   └── <span class="f">03_spatial_view.sql</span>   <span class="c"># ST_DISTANCE to active FQHCs &amp; 10-yr facility closures</span>
+├── <span class="f">requirements.txt</span>
+└── <span class="f">Dockerfile</span>                <span class="c"># Cloud Run / Vertex AI Agent Engine deployment</span></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  A4I 2026 &mdash; Digital Connectivity &amp; Telehealth Access Equity (&ldquo;The Offline Community&rdquo;) &middot; Standalone Zero-Dependency HTML Design Spec
+</footer>
+
+<script>
+  // View tab switcher
+  const tabs = document.querySelectorAll('.tab-btn');
+  const sections = document.querySelectorAll('[data-section]');
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabs.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const view = btn.dataset.view;
+      sections.forEach(sec => {
+        if (view === 'all' || sec.dataset.section === view) {
+          sec.classList.remove('hidden');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+    });
+  });
+
+  // Light / Dark theme toggle
+  const themeBtn = document.getElementById('themeToggle');
+  themeBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    themeBtn.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+  });
+
+  // SVG Zoom
+  const zoomLevels = { 'svg-system': 1, 'svg-component': 1, 'svg-arch': 1 };
+  function zoomSvg(id, delta) {
+    zoomLevels[id] = delta === 0 ? 1 : Math.min(2, Math.max(0.6, (zoomLevels[id] || 1) + delta));
+    const stage = document.getElementById('stage-' + id);
+    if (stage) {
+      stage.style.transform = `scale(${zoomLevels[id]})`;
+    }
+  }
+
+  // Export crisp standalone SVG for pitch deck
+  function downloadSvg(id, filename) {
+    const svg = document.getElementById(id);
+    if (!svg) return;
+    const serializer = new XMLSerializer();
+    const source = '<?xml version="1.0" standalone="no"?>\r\n' + serializer.serializeToString(svg);
+    const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+</script>
+</body>
+</html>
